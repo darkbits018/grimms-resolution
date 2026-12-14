@@ -1,0 +1,66 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../site.config';
+---
+
+<BaseLayout
+  title="Privacy Policy"
+  description={`Privacy Policy for ${siteConfig.title}.`}
+>
+  <div class="container">
+    <article class="prose page-wrap">
+      <h1>Privacy Policy</h1>
+      <p class="mono-meta">Last updated: December 2026</p>
+
+      <p>
+        This Privacy Policy explains how <strong>{siteConfig.title}</strong> ({siteConfig.url})
+        handles visitor information.
+      </p>
+
+      <h2>Information We Collect</h2>
+      <p>
+        This site is a static technical blog. We do not require user accounts, and we do not
+        collect personal information directly unless you email us at{' '}
+        <a href={`mailto:${siteConfig.author.email}`}>{siteConfig.author.email}</a>.
+      </p>
+
+      <h2>Cookies &amp; Advertising (Google AdSense / Ad Manager)</h2>
+      <p>
+        When advertising is enabled on this site, third-party vendors—including Google—may use
+        cookies to serve ads based on your prior visits to this website or other websites.
+      </p>
+      <ul>
+        <li>
+          Google’s use of advertising cookies enables it and its partners to serve ads based on
+          your visit to this site and/or other sites on the Internet.
+        </li>
+        <li>
+          You may opt out of personalized advertising by visiting{' '}
+          <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer">
+            Google Ads Settings
+          </a>
+          .
+        </li>
+      </ul>
+
+      <h2>Theme Preference</h2>
+      <p>
+        Your light/dark theme preference is stored locally in your browser’s{' '}
+        <code>localStorage</code> and is never transmitted to our servers.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        If you have questions about this policy, email{' '}
+        <a href={`mailto:${siteConfig.author.email}`}>{siteConfig.author.email}</a>.
+      </p>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-wrap h1 {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    margin-bottom: 0.75rem;
+  }
+</style>

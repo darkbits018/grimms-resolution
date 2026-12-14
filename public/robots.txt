@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://grimms-resolution.pages.dev/sitemap-index.xml

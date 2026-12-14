@@ -1,0 +1,276 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import SponsorBanner from '../components/SponsorBanner.astro';
+import { siteConfig } from '../site.config';
+
+const allPosts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const featuredPost = allPosts.find((p) => p.data.featured) ?? allPosts[0];
+const otherPosts = allPosts.filter((p) => p.id !== featuredPost?.id);
+
+function formatDate(date: Date) {
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+---
+
+<BaseLayout>
+  <div class="container">
+    <section class="hero">
+      <h1 class="hero-title">{siteConfig.title}</h1>
+      <p class="hero-lead">{siteConfig.author.bio}</p>
+      <div class="hero-links">
+        <a href={siteConfig.author.socials.github} target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+        <a href={siteConfig.author.socials.linkedin} target="_blank" rel="noopener noreferrer">
+          LinkedIn
+        </a>
+        <a href={siteConfig.author.socials.x} target="_blank" rel="noopener noreferrer">
+          X
+        </a>
+        <a href="/about">About Abhay</a>
+      </div>
+    </section>
+
+    <AdSlot slot={siteConfig.ads.slots.headerBanner} />
+
+    {
+      featuredPost && (
+        <section class="featured-section" aria-label="Featured article">
+          <div class="section-header">
+            <h2 class="section-heading">Featured</h2>
+          </div>
+          <article class="featured-article">
+            <div class="post-meta mono-meta">
+              <time datetime={featuredPost.data.pubDate.toISOString()}>
+                {formatDate(featuredPost.data.pubDate)}
+              </time>
+              {featuredPost.data.readingTime && (
+                <span>{featuredPost.data.readingTime}</span>
+              )}
+            </div>
+            <h3 class="featured-title">
+              <a href={`/blog/${featuredPost.id}`}>{featuredPost.data.title}</a>
+            </h3>
+            <p class="featured-desc">{featuredPost.data.description}</p>
+            {featuredPost.data.tags.length > 0 && (
+              <div class="tag-row">
+                {featuredPost.data.tags.map((tag) => (
+                  <a href={`/blog?tag=${encodeURIComponent(tag)}`} class="tag">
+                    {tag}
+                  </a>
+                ))}
+              </div>
+            )}
+          </article>
+        </section>
+      )
+    }
+
+    <section class="recent-section" aria-label="Recent articles">
+      <div class="section-header">
+        <h2 class="section-heading">Latest Writing</h2>
+        <a href="/blog" class="view-all">All articles</a>
+      </div>
+
+      <ul class="post-list">
+        {
+          otherPosts.map((post) => (
+            <li class="post-item">
+              <div class="post-date mono-meta">
+                <time datetime={post.data.pubDate.toISOString()}>
+                  {formatDate(post.data.pubDate)}
+                </time>
+                {post.data.readingTime && (
+                  <span class="read-time">{post.data.readingTime}</span>
+                )}
+              </div>
+              <div class="post-body">
+                <h3 class="post-title">
+                  <a href={`/blog/${post.id}`}>{post.data.title}</a>
+                </h3>
+                <p class="post-desc">{post.data.description}</p>
+                {post.data.tags.length > 0 && (
+                  <div class="tag-row">
+                    {post.data.tags.map((tag) => (
+                      <a href={`/blog?tag=${encodeURIComponent(tag)}`} class="tag">
+                        {tag}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <SponsorBanner />
+  </div>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding: 1.5rem 0 2.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-title {
+    font-size: clamp(2.35rem, 5vw, 3.5rem);
+    font-weight: 600;
+    margin-bottom: 0.9rem;
+    letter-spacing: -0.03em;
+  }
+
+  .hero-lead {
+    font-size: 1.125rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+    max-width: 62ch;
+    margin-bottom: 1.35rem;
+  }
+
+  .hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 2.5rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-heading {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .view-all {
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .featured-article {
+    padding: 0.5rem 0 1.5rem;
+  }
+
+  .post-meta {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .featured-title {
+    font-size: clamp(1.65rem, 3.2vw, 2.15rem);
+    font-weight: 600;
+    margin-bottom: 0.7rem;
+  }
+
+  .featured-title a,
+  .post-title a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .featured-title a:hover,
+  .post-title a:hover {
+    color: var(--accent);
+  }
+
+  .featured-desc {
+    font-size: 1.05rem;
+    color: var(--ink-muted);
+    max-width: 66ch;
+    margin-bottom: 0.9rem;
+  }
+
+  .post-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .post-item {
+    display: grid;
+    grid-template-columns: 165px 1fr;
+    gap: 1.5rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .post-item:last-child {
+    border-bottom: none;
+  }
+
+  .post-date {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding-top: 0.25rem;
+  }
+
+  .post-title {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-bottom: 0.45rem;
+  }
+
+  .post-desc {
+    font-size: 0.975rem;
+    color: var(--ink-muted);
+    max-width: 64ch;
+    margin-bottom: 0.75rem;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 5px;
+    background: var(--surface-subtle);
+    color: var(--ink-muted);
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: border-color 140ms ease, color 140ms ease;
+  }
+
+  .tag:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  @media (max-width: 680px) {
+    .post-item {
+      grid-template-columns: 1fr;
+      gap: 0.4rem;
+    }
+    .post-date {
+      flex-direction: row;
+      gap: 1rem;
+    }
+  }
+</style>

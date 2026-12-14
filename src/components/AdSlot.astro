@@ -1,0 +1,115 @@
+---
+import { siteConfig, type AdSlotConfig } from '../site.config';
+
+interface Props {
+  slot: AdSlotConfig;
+  className?: string;
+}
+
+const { slot, className = '' } = Astro.props;
+const { enabled, mode, showPlaceholders, adsenseClientId, gamNetworkCode } = siteConfig.ads;
+const shouldRender = enabled || showPlaceholders;
+---
+
+{
+  shouldRender && (
+    <aside
+      class:list={['ad-slot-wrapper', className]}
+      style={`min-height: ${slot.minHeight};`}
+      aria-label="Advertisement"
+    >
+      {enabled && mode === 'adsense' && (
+        <div class="ad-unit">
+          <span class="ad-label">Advertisement</span>
+          <ins
+            class="adsbygoogle"
+            style="display:block"
+            data-ad-client={adsenseClientId}
+            data-ad-slot={slot.id}
+            data-ad-format={slot.format ?? 'auto'}
+            data-full-width-responsive="true"
+          />
+          <script is:inline>
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+          </script>
+        </div>
+      )}
+
+      {enabled && mode === 'gam' && (
+        <div class="ad-unit">
+          <span class="ad-label">Advertisement</span>
+          <div id={slot.id} data-gam-network={gamNetworkCode}></div>
+          <script
+            is:inline
+            define:vars={{
+              slotId: slot.id,
+              gamNetworkCode,
+              sizes: slot.sizes,
+            }}
+          >
+            window.googletag = window.googletag || { cmd: [] };
+            window.googletag.cmd.push(function () {
+              window.googletag
+                .defineSlot('/' + gamNetworkCode + '/' + slotId, sizes, slotId)
+                .addService(window.googletag.pubads());
+              window.googletag.display(slotId);
+            });
+          </script>
+        </div>
+      )}
+
+      {!enabled && showPlaceholders && (
+        <div class="ad-placeholder">
+          <span class="mono-meta">Ad Slot Reserved — {slot.label}</span>
+          <span class="ad-hint">
+            Configure <code>src/site.config.ts</code> to enable AdSense or Google Ad Manager.
+          </span>
+        </div>
+      )}
+    </aside>
+  )
+}
+
+<style>
+  .ad-slot-wrapper {
+    width: 100%;
+    margin: 2rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ad-unit {
+    width: 100%;
+    text-align: center;
+  }
+
+  .ad-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-faint);
+    margin-bottom: 0.35rem;
+  }
+
+  .ad-placeholder {
+    width: 100%;
+    height: 100%;
+    min-height: inherit;
+    padding: 1rem 1.25rem;
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    text-align: center;
+  }
+
+  .ad-hint {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+</style>

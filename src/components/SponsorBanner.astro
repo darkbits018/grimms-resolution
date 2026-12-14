@@ -1,0 +1,87 @@
+---
+import { siteConfig } from '../site.config';
+
+const { enabled, title, description, ctaLabel, ctaHref, isExternal } =
+  siteConfig.sponsorBanner;
+---
+
+{
+  enabled && (
+    <aside class="sponsor-banner" aria-label="Featured notice">
+      <div class="sponsor-copy">
+        <p class="sponsor-title">{title}</p>
+        <p class="sponsor-desc">{description}</p>
+      </div>
+      <a
+        href={ctaHref}
+        class="sponsor-cta"
+        target={isExternal ? '_blank' : undefined}
+        rel={isExternal ? 'sponsored noopener noreferrer' : undefined}
+      >
+        {ctaLabel}
+      </a>
+    </aside>
+  )
+}
+
+<style>
+  .sponsor-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.15rem 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    margin: 2rem 0;
+  }
+
+  .sponsor-title {
+    font-weight: 600;
+    font-size: 0.98rem;
+    color: var(--ink);
+    margin-bottom: 0.2rem;
+  }
+
+  .sponsor-desc {
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+    margin: 0;
+  }
+
+  .sponsor-cta {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.95rem;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 140ms ease;
+  }
+
+  :global(:root[data-theme='dark']) .sponsor-cta {
+    color: #0b0d11;
+  }
+
+  .sponsor-cta:hover {
+    background: var(--accent-hover);
+    color: #ffffff;
+  }
+
+  :global(:root[data-theme='dark']) .sponsor-cta:hover {
+    color: #0b0d11;
+  }
+
+  @media (max-width: 640px) {
+    .sponsor-banner {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.9rem;
+    }
+  }
+</style>

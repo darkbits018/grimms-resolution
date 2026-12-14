@@ -1,0 +1,90 @@
+---
+import { siteConfig } from '../site.config';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-left">
+      <p class="footer-brand">{siteConfig.title}</p>
+      <p class="footer-bio">{siteConfig.author.name} — {siteConfig.author.role}</p>
+    </div>
+
+    <div class="footer-links">
+      <a href={siteConfig.author.socials.github} target="_blank" rel="noopener noreferrer">
+        GitHub
+      </a>
+      <a href={siteConfig.author.socials.linkedin} target="_blank" rel="noopener noreferrer">
+        LinkedIn
+      </a>
+      <a href={siteConfig.author.socials.x} target="_blank" rel="noopener noreferrer">
+        X
+      </a>
+      <a href="/privacy-policy">Privacy</a>
+      <a href="/rss.xml">RSS</a>
+    </div>
+  </div>
+  <div class="container footer-bottom">
+    <span class="mono-meta">© {year} {siteConfig.author.name}</span>
+    <span class="mono-meta">Built with Astro</span>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding: 2.5rem 0 2rem;
+    background: var(--bg);
+  }
+
+  .footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .footer-brand {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: var(--ink);
+  }
+
+  .footer-bio {
+    font-size: 0.9rem;
+    color: var(--ink-muted);
+    margin: 0;
+    max-width: 48ch;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-size: 0.9rem;
+  }
+
+  .footer-links a {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .footer-links a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .footer-bottom {
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+</style>

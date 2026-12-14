@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../site.config';
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${siteConfig.author.name} — ${siteConfig.author.role}.`}
+>
+  <div class="container">
+    <article class="prose page-wrap">
+      <h1>About {siteConfig.author.name}</h1>
+      <p>
+        I’m <strong>{siteConfig.author.name}</strong>, a Backend Developer and AI/ML Tinkerer
+        based in India. I spend my time building Python backend systems, experimenting with
+        AI engineering (RAG, agents, evaluation pipelines), and reverse-engineering old
+        hardware that nobody asked me to fix.
+      </p>
+      <p>
+        <strong>{siteConfig.title}</strong> is my engineering notebook—a place where I document
+        what actually broke, how I debugged it, and the code that ended up working.
+      </p>
+
+      <h2>What I Write About</h2>
+      <ul>
+        <li>
+          <strong>Systems & Reverse Engineering:</strong> Sniffing USB packets, reviving
+          25-year-old cameras in Python, and building custom BLE protocols on ESP32.
+        </li>
+        <li>
+          <strong>Backend Architecture:</strong> Async FastAPI, Postgres, Redis, queues, and
+          production testing with <code>pytest</code>.
+        </li>
+        <li>
+          <strong>Applied AI Engineering:</strong> Hybrid RAG with <code>pgvector</code>,
+          stateful agent workflows, observability, and automated evals.
+        </li>
+      </ul>
+
+      <h2>Elsewhere</h2>
+      <ul>
+        <li>
+          GitHub: <a href={siteConfig.author.socials.github} target="_blank" rel="noopener noreferrer">github.com/darkbits018</a>
+        </li>
+        <li>
+          LinkedIn: <a href={siteConfig.author.socials.linkedin} target="_blank" rel="noopener noreferrer">linkedin.com/in/abhaygp</a>
+        </li>
+        <li>
+          X: <a href={siteConfig.author.socials.x} target="_blank" rel="noopener noreferrer">@united_emotion</a>
+        </li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-wrap h1 {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    margin-bottom: 1.25rem;
+  }
+</style>

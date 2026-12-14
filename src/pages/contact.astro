@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteConfig } from '../site.config';
+---
+
+<BaseLayout
+  title="Contact"
+  description="Contact Abhay Patgar for technical writing, backend consulting, or sponsorships."
+>
+  <div class="container">
+    <article class="prose page-wrap">
+      <h1>Contact</h1>
+      <p>
+        Want to collaborate on a technical article, discuss backend/AI consulting, sponsor a
+        banner slot, or just nerd out about legacy hardware? Reach out directly:
+      </p>
+
+      <div class="contact-box">
+        <p class="contact-label mono-meta">Email</p>
+        <p class="contact-value">
+          <a href={`mailto:${siteConfig.author.email}`}>{siteConfig.author.email}</a>
+        </p>
+      </div>
+
+      <h2>Social Profiles</h2>
+      <ul>
+        <li>
+          GitHub: <a href={siteConfig.author.socials.github} target="_blank" rel="noopener noreferrer">darkbits018</a>
+        </li>
+        <li>
+          LinkedIn: <a href={siteConfig.author.socials.linkedin} target="_blank" rel="noopener noreferrer">abhaygp</a>
+        </li>
+        <li>
+          X (Twitter): <a href={siteConfig.author.socials.x} target="_blank" rel="noopener noreferrer">@united_emotion</a>
+        </li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-wrap h1 {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    margin-bottom: 1.15rem;
+  }
+
+  .contact-box {
+    padding: 1.15rem 1.35rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    margin: 1.5rem 0 2rem;
+  }
+
+  .contact-label {
+    margin-bottom: 0.25rem;
+  }
+
+  .contact-value {
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 0;
+  }
+</style>

@@ -1,0 +1,129 @@
+---
+import { siteConfig } from '../site.config';
+import ThemeToggle from './ThemeToggle.astro';
+
+const currentPath = Astro.url.pathname;
+const navItems = [
+  { href: '/blog', label: 'Articles' },
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
+];
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="brand">
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 32 32"
+        fill="none"
+        aria-hidden="true"
+      >
+        <rect width="32" height="32" rx="7" fill="currentColor" fill-opacity="0.08" />
+        <path
+          d="M9 10.5H23M9 16H19M9 21.5H15"
+          stroke="var(--accent)"
+          stroke-width="2.25"
+          stroke-linecap="round"
+        />
+        <circle cx="21.5" cy="21.5" r="2.25" fill="currentColor" />
+      </svg>
+      <span class="brand-name">{siteConfig.title}</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary navigation">
+      {
+        navItems.map((item) => {
+          const isActive =
+            currentPath === item.href ||
+            (item.href !== '/' && currentPath.startsWith(item.href));
+          return (
+            <a
+              href={item.href}
+              class:list={['nav-link', { active: isActive }]}
+              aria-current={isActive ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          );
+        })
+      }
+      <a href="/rss.xml" class="nav-link nav-rss" title="RSS Feed">RSS</a>
+      <ThemeToggle />
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--header-height);
+    background-color: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+  }
+
+  .brand:hover {
+    color: var(--accent);
+  }
+
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.35rem;
+  }
+
+  .nav-link {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-decoration: none;
+    padding: 0.25rem 0;
+    border-bottom: 1.5px solid transparent;
+    transition: color 140ms ease, border-color 140ms ease;
+  }
+
+  .nav-link:hover,
+  .nav-link.active {
+    color: var(--ink);
+  }
+
+  .nav-link.active {
+    border-bottom-color: var(--accent);
+  }
+
+  @media (max-width: 560px) {
+    .site-nav {
+      gap: 0.85rem;
+    }
+    .nav-rss {
+      display: none;
+    }
+    .brand-name {
+      font-size: 1.05rem;
+    }
+  }
+</style>

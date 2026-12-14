@@ -1,0 +1,279 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import SponsorBanner from '../../components/SponsorBanner.astro';
+import { siteConfig } from '../../site.config';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prevPost: posts[index + 1] ?? null,
+      nextPost: posts[index - 1] ?? null,
+    },
+  }));
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+function formatDate(date: Date) {
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+}
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  canonicalUrl={post.data.canonicalUrl}
+  type="article"
+  pubDate={post.data.pubDate}
+  updatedDate={post.data.updatedDate}
+>
+  <div class="container">
+    <header class="article-header">
+      <div class="article-meta mono-meta">
+        <time datetime={post.data.pubDate.toISOString()}>
+          {formatDate(post.data.pubDate)}
+        </time>
+        {post.data.readingTime && <span>{post.data.readingTime}</span>}
+        <span>By {siteConfig.author.name}</span>
+      </div>
+      <h1 class="article-title">{post.data.title}</h1>
+      <p class="article-desc">{post.data.description}</p>
+      {
+        post.data.tags.length > 0 && (
+          <div class="tag-row">
+            {post.data.tags.map((tag) => (
+              <a href={`/blog?tag=${encodeURIComponent(tag)}`} class="tag">
+                {tag}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    <AdSlot slot={siteConfig.ads.slots.headerBanner} />
+
+    <div class="article-layout">
+      <article class="prose">
+        <Content />
+
+        <AdSlot slot={siteConfig.ads.slots.inArticle} />
+        <SponsorBanner />
+
+        <nav class="post-nav" aria-label="Article navigation">
+          <div class="post-nav-slot">
+            {
+              prevPost && (
+                <a href={`/blog/${prevPost.id}`} class="nav-card">
+                  <span class="mono-meta">Previous</span>
+                  <span class="nav-card-title">{prevPost.data.title}</span>
+                </a>
+              )
+            }
+          </div>
+          <div class="post-nav-slot post-nav-next">
+            {
+              nextPost && (
+                <a href={`/blog/${nextPost.id}`} class="nav-card">
+                  <span class="mono-meta">Next</span>
+                  <span class="nav-card-title">{nextPost.data.title}</span>
+                </a>
+              )
+            }
+          </div>
+        </nav>
+      </article>
+
+      <aside class="article-sidebar">
+        {
+          tocHeadings.length > 0 && (
+            <nav class="toc" aria-label="Table of contents">
+              <p class="toc-title">On this page</p>
+              <ul>
+                {tocHeadings.map((h) => (
+                  <li class:list={[`depth-${h.depth}`]}>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )
+        }
+        <div class="sidebar-ad">
+          <AdSlot slot={siteConfig.ads.slots.sidebar} />
+        </div>
+      </aside>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .article-header {
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+    max-width: 74ch;
+  }
+
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.1rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .article-title {
+    font-size: clamp(2rem, 4.2vw, 3rem);
+    font-weight: 600;
+    margin-bottom: 0.9rem;
+    letter-spacing: -0.03em;
+  }
+
+  .article-desc {
+    font-size: 1.125rem;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    margin-bottom: 1.15rem;
+  }
+
+  .tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 5px;
+    background: var(--surface-subtle);
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .tag:hover {
+    color: var(--ink);
+  }
+
+  .article-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 3rem;
+    align-items: start;
+    margin-top: 2rem;
+  }
+
+  .article-sidebar {
+    position: sticky;
+    top: calc(var(--header-height) + 1.5rem);
+  }
+
+  .toc {
+    padding-left: 1rem;
+    border-left: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+
+  .toc-title {
+    font-weight: 600;
+    font-size: 0.875rem;
+    margin-bottom: 0.65rem;
+    color: var(--ink);
+  }
+
+  .toc ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .toc li {
+    margin-bottom: 0.45rem;
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+
+  .toc li.depth-3 {
+    padding-left: 0.85rem;
+  }
+
+  .toc a {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .toc a:hover {
+    color: var(--accent);
+  }
+
+  .post-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-decoration: none;
+    background: var(--surface);
+    transition: border-color 140ms ease;
+  }
+
+  .nav-card:hover {
+    border-color: var(--accent);
+  }
+
+  .nav-card-title {
+    color: var(--ink);
+    font-weight: 500;
+    font-size: 0.95rem;
+  }
+
+  .post-nav-next {
+    text-align: right;
+  }
+
+  @media (max-width: 980px) {
+    .article-layout {
+      grid-template-columns: 1fr;
+    }
+    .article-sidebar {
+      position: static;
+      order: -1;
+    }
+    .sidebar-ad {
+      display: none;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .post-nav {
+      grid-template-columns: 1fr;
+    }
+    .post-nav-next {
+      text-align: left;
+    }
+  }
+</style>
