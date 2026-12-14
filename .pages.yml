@@ -1,0 +1,57 @@
+media:
+  input: public/images
+  output: /images
+
+content:
+  - name: blog
+    label: Articles
+    type: collection
+    path: src/content/blog
+    filename: "{primary}.md"
+    view:
+      fields: [title, pubDate, featured, draft]
+      primary: title
+      sort: [pubDate, title]
+      default:
+        sort: pubDate
+        order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: description
+        label: Description (SEO summary)
+        type: string
+        required: true
+      - name: pubDate
+        label: Publish Date
+        type: date
+        required: true
+      - name: updatedDate
+        label: Updated Date
+        type: date
+        required: false
+      - name: tags
+        label: Tags
+        type: string
+        list: true
+      - name: readingTime
+        label: Reading Time (e.g. "6 min read")
+        type: string
+        required: false
+      - name: featured
+        label: Featured on Home
+        type: boolean
+        default: false
+      - name: draft
+        label: Draft (hide from live site)
+        type: boolean
+        default: false
+      - name: canonicalUrl
+        label: Canonical URL (optional)
+        type: string
+        required: false
+      - name: body
+        label: Article Body
+        type: rich-text
