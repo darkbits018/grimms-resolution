@@ -1,0 +1,50 @@
+name: Cross-post new articles to Dev.to and Hashnode
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/content/blog/**'
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'Path to a specific markdown file to cross-post (e.g. src/content/blog/my-post.md)'
+        required: true
+        type: string
+
+jobs:
+  crosspost:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Wait for Cloudflare Pages deploy
+        if: github.event_name == 'push'
+        run: sleep 60
+
+      - name: Find newly added blog posts
+        id: files
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "list=${{ inputs.file }}" >> "$GITHUB_OUTPUT"
+          else
+            ADDED=$(git diff --diff-filter=A --name-only HEAD~1 HEAD -- 'src/content/blog/*.md' 'src/content/blog/*.mdx' | tr '\n' ' ')
+            echo "list=$ADDED" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cross-post to Dev.to and Hashnode
+        if: steps.files.outputs.list != ''
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://grimms-resolution.pages.dev' }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          HASHNODE_PAT: ${{ secrets.HASHNODE_PAT }}
+          HASHNODE_PUB_ID: ${{ secrets.HASHNODE_PUB_ID }}
+        run: node scripts/crosspost.mjs ${{ steps.files.outputs.list }}
