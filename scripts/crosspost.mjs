@@ -130,10 +130,11 @@ async function postToHashnode({ title, body, tags, canonicalUrl }) {
     return { slug, name: t };
   });
 
-  const res = await fetch('https://gql.hashnode.com', {
+  const res = await fetch('https://gql-beta.hashnode.com', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      Accept: 'application/json',
       Authorization: HASHNODE_PAT,
     },
     body: JSON.stringify({
@@ -150,7 +151,13 @@ async function postToHashnode({ title, body, tags, canonicalUrl }) {
     }),
   });
 
-  const json = await res.json();
+  const rawText = await res.text();
+  let json;
+  try {
+    json = JSON.parse(rawText);
+  } catch {
+    throw new Error(`Hashnode returned non-JSON (${res.status}): ${rawText.slice(0, 300)}`);
+  }
   if (!res.ok || json.errors) {
     throw new Error(`Hashnode error: ${JSON.stringify(json.errors || json)}`);
   }
