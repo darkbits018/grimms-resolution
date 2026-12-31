@@ -210,7 +210,14 @@ async function postToHashnode({ title, body, tags, canonicalUrl }) {
     throw new Error(`Hashnode returned non-JSON (${res.status}): ${rawText.slice(0, 300)}`);
   }
   if (!res.ok || json.errors) {
-    throw new Error(`Hashnode error: ${JSON.stringify(json.errors || json)}`);
+    const errText = JSON.stringify(json.errors || json);
+    if (errText.includes('Pro plan') || errText.includes('FORBIDDEN')) {
+      console.warn(
+        'Skipping Hashnode: API publishing requires Hashnode Pro. Use Hashnode Write + Canonical URL manually if on the free plan.'
+      );
+      return;
+    }
+    throw new Error(`Hashnode error: ${errText}`);
   }
   console.log(`Published to Hashnode: ${json.data?.publishPost?.post?.url}`);
 }
