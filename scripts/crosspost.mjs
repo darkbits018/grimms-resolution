@@ -4,7 +4,8 @@ import path from 'node:path';
 const SITE_URL = (process.env.SITE_URL || 'https://grimms-resolution.pages.dev').replace(/\/+$/, '');
 const DEVTO_API_KEY = process.env.DEVTO_API_KEY?.trim();
 const HASHNODE_PAT = process.env.HASHNODE_PAT?.trim();
-const HASHNODE_PUB_ID = process.env.HASHNODE_PUB_ID?.trim();
+const rawPubId = process.env.HASHNODE_PUB_ID?.trim();
+const HASHNODE_PUB_ID = rawPubId?.match(/[a-f0-9]{24}/i)?.[0] || rawPubId;
 
 function parseFrontmatter(raw) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
@@ -25,6 +26,20 @@ function parseFrontmatter(raw) {
 
     const key = kv[1];
     let val = kv[2].trim();
+
+    if (/^[>|][-+]?$/.test(val)) {
+      const isFolded = val.startsWith('>');
+      const blockLines = [];
+      while (i + 1 < lines.length && (/^\s+/.test(lines[i + 1]) || lines[i + 1].trim() === '')) {
+        i++;
+        blockLines.push(lines[i].trim());
+      }
+      data[key] = blockLines
+        .filter((l, idx, arr) => l !== '' || (idx > 0 && idx < arr.length - 1))
+        .join(isFolded ? ' ' : '\n')
+        .trim();
+      continue;
+    }
 
     if (val === '' && lines[i + 1]?.trim().startsWith('- ')) {
       const items = [];
