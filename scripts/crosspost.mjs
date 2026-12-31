@@ -116,6 +116,42 @@ async function postToDevTo({ title, body, tags, canonicalUrl }) {
 
   const text = await res.text();
   if (!res.ok) {
+    if (res.status === 422 && text.includes('Canonical url has already been taken')) {
+      const meRes = await fetch('https://dev.to/api/articles/me/all?per_page=100', {
+        headers: { 'api-key': DEVTO_API_KEY },
+      });
+      if (meRes.ok) {
+        const mine = await meRes.json();
+        const existing = mine.find((a) => a.canonical_url === canonicalUrl);
+        if (existing) {
+          const putRes = await fetch(`https://dev.to/api/articles/${existing.id}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'api-key': DEVTO_API_KEY,
+            },
+            body: JSON.stringify({
+              article: {
+                title,
+                body_markdown: body,
+                published: true,
+                tags: cleanTags,
+                canonical_url: canonicalUrl,
+              },
+            }),
+          });
+          if (putRes.ok) {
+            const updated = await putRes.json();
+            console.log(`Updated existing Dev.to article: ${updated.url}`);
+            return;
+          }
+        }
+      }
+      console.warn(
+        `Skipping Dev.to: canonical_url already taken (Dev.to locks canonical URLs even after deleting a post).`
+      );
+      return;
+    }
     throw new Error(`Dev.to error (${res.status}): ${text}`);
   }
   const json = JSON.parse(text);
@@ -206,19 +242,34 @@ async function main() {
 
     console.log(`Cross-posting "${data.title}" (${canonicalUrl})...`);
 
-    await postToDevTo({
-      title: data.title,
-      body: preparedBody,
-      tags: data.tags,
-      canonicalUrl,
-    });
+    let hadError = false;
+    try {
+      await postToDevTo({
+        title: data.title,
+        body: preparedBody,
+        tags: data.tags,
+        canonicalUrl,
+      });
+    } catch (err) {
+      hadError = true;
+      console.error(err);
+    }
 
-    await postToHashnode({
-      title: data.title,
-      body: preparedBody,
-      tags: data.tags,
-      canonicalUrl,
-    });
+    try {
+      await postToHashnode({
+        title: data.title,
+        body: preparedBody,
+        tags: data.tags,
+        canonicalUrl,
+      });
+    } catch (err) {
+      hadError = true;
+      console.error(err);
+    }
+
+    if (hadError) {
+      process.exitCode = 1;
+    }
   }
 }
 
