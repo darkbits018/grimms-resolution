@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import AdSlot from '../components/AdSlot.astro';
+import CRTTerminal3D from '../components/CRTTerminal3D.astro';
 import SponsorBanner from '../components/SponsorBanner.astro';
 import { siteConfig } from '../site.config';
 
@@ -9,8 +9,11 @@ const allPosts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
 
-const featuredPost = allPosts.find((p) => p.data.featured) ?? allPosts[0];
-const otherPosts = allPosts.filter((p) => p.id !== featuredPost?.id);
+const realPosts = allPosts.filter((p) => p.id !== 'test');
+const displayPosts = realPosts.length > 0 ? realPosts : allPosts;
+
+const leadPost = displayPosts.find((p) => p.data.featured) ?? displayPosts[0];
+const allTags = Array.from(new Set(displayPosts.flatMap((p) => p.data.tags))).sort();
 
 function formatDate(date: Date) {
   return date.toLocaleDateString('en-US', {
@@ -22,255 +25,505 @@ function formatDate(date: Date) {
 ---
 
 <BaseLayout>
-  <div class="container">
-    <section class="hero">
-      <h1 class="hero-title">{siteConfig.title}</h1>
-      <p class="hero-lead">{siteConfig.author.bio}</p>
-      <div class="hero-links">
-        <a href={siteConfig.author.socials.github} target="_blank" rel="noopener noreferrer">
-          GitHub
-        </a>
-        <a href={siteConfig.author.socials.linkedin} target="_blank" rel="noopener noreferrer">
-          LinkedIn
-        </a>
-        <a href={siteConfig.author.socials.x} target="_blank" rel="noopener noreferrer">
-          X
-        </a>
-        <a href="/about">About Abhay</a>
-      </div>
-    </section>
+  <!-- Unified Full-Bleed 3D Workspace Hero -->
+  <section class="workspace-hero">
+    <CRTTerminal3D
+      posts={displayPosts.map((p) => ({
+        id: p.id,
+        title: p.data.title,
+        tags: p.data.tags,
+        href: `/blog/${p.id}`,
+      }))}
+      tags={allTags}
+      config={{
+        authorName: siteConfig.author.name,
+        authorRole: siteConfig.author.role,
+        socials: siteConfig.author.socials,
+      }}
+    />
 
-    <AdSlot slot={siteConfig.ads.slots.headerBanner} />
+    <div class="wall-board fade" id="wall-board-overlay" style="--d: 60ms">
+      <h1 class="board-title">
+        <span class="clip"><span class="rise" style="--d: 0ms">Over-engineered</span></span>
+        <span class="clip"><span class="rise" style="--d: 80ms"><em>notes</em> on systems</span></span>
+        <span class="clip"><span class="rise" style="--d: 160ms">&amp; rogue hardware.</span></span>
+      </h1>
 
-    {
-      featuredPost && (
-        <section class="featured-section" aria-label="Featured article">
-          <div class="section-header">
-            <h2 class="section-heading">Featured</h2>
-          </div>
-          <article class="featured-article">
-            <div class="post-meta mono-meta">
-              <time datetime={featuredPost.data.pubDate.toISOString()}>
-                {formatDate(featuredPost.data.pubDate)}
-              </time>
-              {featuredPost.data.readingTime && (
-                <span>{featuredPost.data.readingTime}</span>
-              )}
-            </div>
-            <h3 class="featured-title">
-              <a href={`/blog/${featuredPost.id}`}>{featuredPost.data.title}</a>
-            </h3>
-            <p class="featured-desc">{featuredPost.data.description}</p>
-            {featuredPost.data.tags.length > 0 && (
-              <div class="tag-row">
-                {featuredPost.data.tags.map((tag) => (
-                  <a href={`/blog?tag=${encodeURIComponent(tag)}`} class="tag">
-                    {tag}
-                  </a>
-                ))}
-              </div>
-            )}
-          </article>
-        </section>
-      )
-    }
+      <p class="board-bio fade" style="--d: 240ms">
+        {siteConfig.author.name} — {siteConfig.author.bio}
+      </p>
 
-    <section class="recent-section" aria-label="Recent articles">
-      <div class="section-header">
-        <h2 class="section-heading">Latest Writing</h2>
-        <a href="/blog" class="view-all">All articles</a>
-      </div>
-
-      <ul class="post-list">
+      <div class="board-actions fade" style="--d: 320ms">
         {
-          otherPosts.map((post) => (
-            <li class="post-item">
-              <div class="post-date mono-meta">
-                <time datetime={post.data.pubDate.toISOString()}>
-                  {formatDate(post.data.pubDate)}
-                </time>
-                {post.data.readingTime && (
-                  <span class="read-time">{post.data.readingTime}</span>
-                )}
+          leadPost && (
+            <a href={`/blog/${leadPost.id}`} class="cta-solid">
+              Read latest monograph
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+          )
+        }
+        <a href="#index-list" class="cta-outline">Browse index ({displayPosts.length})</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Dispatch -->
+  {
+    leadPost && (
+      <section class="lead-band" data-reveal>
+        <div class="container">
+          <div class="lead-rule"></div>
+          <article class="lead-row">
+            <div class="lead-aside mono-meta">
+              <span>FEATURED</span>
+              <time datetime={leadPost.data.pubDate.toISOString()}>
+                {formatDate(leadPost.data.pubDate)}
+              </time>
+              {leadPost.data.readingTime && <span>{leadPost.data.readingTime}</span>}
+            </div>
+
+            <div class="lead-main">
+              <h2 class="lead-title" transition:name={`title-${leadPost.id}`}>
+                <a href={`/blog/${leadPost.id}`}>{leadPost.data.title}</a>
+              </h2>
+              <p class="lead-desc">{leadPost.data.description}</p>
+              <div class="lead-foot">
+                <div class="tag-row">
+                  {leadPost.data.tags.map((tag) => (
+                    <a href={`/blog?tag=${encodeURIComponent(tag)}`} class="tag">
+                      {tag}
+                    </a>
+                  ))}
+                </div>
+                <a href={`/blog/${leadPost.id}`} class="lead-cta">
+                  Read article →
+                </a>
               </div>
-              <div class="post-body">
-                <h3 class="post-title">
-                  <a href={`/blog/${post.id}`}>{post.data.title}</a>
-                </h3>
-                <p class="post-desc">{post.data.description}</p>
-                {post.data.tags.length > 0 && (
-                  <div class="tag-row">
-                    {post.data.tags.map((tag) => (
-                      <a href={`/blog?tag=${encodeURIComponent(tag)}`} class="tag">
-                        {tag}
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Kinetic Index List -->
+  <section class="index-section" id="index-list" data-reveal>
+    <div class="container">
+      <div class="index-head">
+        <h2>All Dispatches</h2>
+        <div class="index-filters" role="group" aria-label="Filter dispatches by tag">
+          <button type="button" class="idx-chip active" data-idx-tag="all">
+            All ({displayPosts.length})
+          </button>
+          {
+            allTags.slice(0, 6).map((tag) => (
+              <button type="button" class="idx-chip" data-idx-tag={tag}>
+                {tag}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <ul class="kinetic-list" id="kinetic-list">
+        {
+          displayPosts.map((post) => (
+            <li class="kinetic-row" data-tags={post.data.tags.join(',')}>
+              <a href={`/blog/${post.id}`} class="kinetic-link">
+                <span class="kinetic-date mono-meta">
+                  <time datetime={post.data.pubDate.toISOString()}>
+                    {formatDate(post.data.pubDate)}
+                  </time>
+                </span>
+                <span class="kinetic-title" transition:name={`title-${post.id}`}>
+                  {post.data.title}
+                </span>
+                <span class="kinetic-tags mono-meta">
+                  {post.data.tags.slice(0, 3).join(' · ')}
+                </span>
+                <span class="kinetic-arrow" aria-hidden="true">→</span>
+              </a>
             </li>
           ))
         }
       </ul>
-    </section>
+    </div>
+  </section>
 
+  <section class="container" data-reveal>
     <SponsorBanner />
-  </div>
+  </section>
 </BaseLayout>
 
 <style>
-  .hero {
-    padding: 1.5rem 0 2.5rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .hero-title {
-    font-size: clamp(2.35rem, 5vw, 3.5rem);
-    font-weight: 600;
-    margin-bottom: 0.9rem;
-    letter-spacing: -0.03em;
-  }
-
-  .hero-lead {
-    font-size: 1.125rem;
-    line-height: 1.65;
-    color: var(--ink-muted);
-    max-width: 62ch;
-    margin-bottom: 1.35rem;
-  }
-
-  .hero-links {
+  /* Unified Full-Bleed Workspace Hero */
+  .workspace-hero {
+    position: relative;
+    min-height: calc(100svh - var(--header-h));
     display: flex;
-    flex-wrap: wrap;
-    gap: 1.25rem;
-    font-size: 0.9375rem;
+    align-items: center;
+    padding: clamp(2rem, 4.5vh, 3.5rem) 0;
+    overflow: hidden;
+  }
+
+  .workspace-grid {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+    display: grid;
+    grid-template-columns: 1.02fr 1fr;
+    gap: clamp(2rem, 3.5vw, 3.75rem);
+    align-items: center;
+  }
+
+  /* Content sitting directly inside the 3D Wall-Mounted Board */
+  .wall-board {
+    pointer-events: auto;
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(1.35rem, 2.5vw, 2.25rem);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .board-title {
+    font-family: var(--font-serif);
     font-weight: 500;
+    font-size: clamp(1.9rem, 3.1vw, 3.05rem);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    margin-bottom: 1rem;
   }
 
-  .section-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-top: 2.5rem;
-    margin-bottom: 1.25rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .section-heading {
-    font-size: 1.35rem;
-    font-weight: 600;
-    margin: 0;
-  }
-
-  .view-all {
-    font-size: 0.9rem;
-    font-weight: 500;
-  }
-
-  .featured-article {
-    padding: 0.5rem 0 1.5rem;
-  }
-
-  .post-meta {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .featured-title {
-    font-size: clamp(1.65rem, 3.2vw, 2.15rem);
-    font-weight: 600;
-    margin-bottom: 0.7rem;
-  }
-
-  .featured-title a,
-  .post-title a {
-    color: var(--ink);
-    text-decoration: none;
-  }
-
-  .featured-title a:hover,
-  .post-title a:hover {
+  .board-title em {
+    font-style: italic;
     color: var(--accent);
   }
 
-  .featured-desc {
-    font-size: 1.05rem;
+  .clip {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+  }
+
+  .rise {
+    display: block;
+    animation: riseIn 740ms var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  .fade {
+    animation: fadeIn 660ms var(--ease-out) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  @keyframes riseIn {
+    from {
+      opacity: 0;
+      transform: translateY(105%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .board-bio {
+    font-size: 1.03rem;
+    line-height: 1.65;
     color: var(--ink-muted);
-    max-width: 66ch;
-    margin-bottom: 0.9rem;
+    max-width: 52ch;
+    margin-bottom: 1.9rem;
   }
 
-  .post-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+  .board-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
   }
 
-  .post-item {
+  .cta-solid {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.85rem 1.5rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition:
+      background-color 160ms var(--ease-out),
+      transform 140ms var(--ease-out);
+  }
+
+  .cta-solid:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .cta-solid:active {
+    transform: scale(0.97);
+  }
+
+  .cta-outline {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.85rem 1.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    color: var(--ink);
+    font-weight: 500;
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition: border-color 160ms var(--ease-out);
+  }
+
+  .cta-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .desk-setup {
+    height: clamp(420px, 62vh, 600px);
+  }
+
+  /* Featured Dispatch */
+  .lead-band {
+    padding: 1rem 0 4rem;
+  }
+
+  .lead-rule {
+    height: 1px;
+    background: var(--border-strong);
+    margin-bottom: 2.5rem;
+  }
+
+  .lead-row {
     display: grid;
-    grid-template-columns: 165px 1fr;
-    gap: 1.5rem;
-    padding: 1.5rem 0;
-    border-bottom: 1px solid var(--border);
+    grid-template-columns: 180px 1fr;
+    gap: 2.5rem;
+    align-items: start;
   }
 
-  .post-item:last-child {
-    border-bottom: none;
-  }
-
-  .post-date {
+  .lead-aside {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
-    padding-top: 0.25rem;
+    gap: 0.35rem;
+    padding-top: 0.45rem;
   }
 
-  .post-title {
-    font-size: 1.35rem;
+  .lead-aside span:first-child {
+    color: var(--accent);
     font-weight: 600;
-    margin-bottom: 0.45rem;
   }
 
-  .post-desc {
-    font-size: 0.975rem;
+  .lead-title {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+    line-height: 1.12;
+    margin-bottom: 1rem;
+  }
+
+  .lead-title a {
+    text-decoration: none;
+  }
+
+  .lead-title a:hover {
+    color: var(--accent);
+  }
+
+  .lead-desc {
     color: var(--ink-muted);
+    font-size: 1.04rem;
     max-width: 64ch;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1.6rem;
   }
 
-  .tag-row {
+  .lead-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .lead-cta {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .lead-cta:hover {
+    text-decoration: underline;
+  }
+
+  /* Kinetic Index List */
+  .index-section {
+    padding: 1.5rem 0 3.5rem;
+  }
+
+  .index-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
+  }
+
+  .index-head h2 {
+    font-size: clamp(1.75rem, 3vw, 2.4rem);
+  }
+
+  .index-filters {
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
   }
 
-  .tag {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    padding: 0.18rem 0.55rem;
-    border-radius: 5px;
-    background: var(--surface-subtle);
+  .idx-chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
     color: var(--ink-muted);
-    text-decoration: none;
-    border: 1px solid transparent;
-    transition: border-color 140ms ease, color 140ms ease;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    padding: 0.34rem 0.78rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      border-color 150ms var(--ease-out),
+      color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out);
   }
 
-  .tag:hover {
-    border-color: var(--border-strong);
+  .idx-chip.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+    font-weight: 500;
+  }
+
+  .kinetic-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .kinetic-row {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .kinetic-row[hidden] {
+    display: none;
+  }
+
+  .kinetic-link {
+    display: grid;
+    grid-template-columns: 140px 1fr auto 28px;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.55rem 1rem;
+    text-decoration: none;
+    transition:
+      background-color 200ms var(--ease-out),
+      color 200ms var(--ease-out),
+      padding-inline 200ms var(--ease-out);
+  }
+
+  .kinetic-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+    font-weight: 500;
     color: var(--ink);
   }
 
-  @media (max-width: 680px) {
-    .post-item {
-      grid-template-columns: 1fr;
-      gap: 0.4rem;
+  .kinetic-arrow {
+    font-size: 1.15rem;
+    color: var(--ink-muted);
+    transition: transform 200ms var(--ease-out), color 200ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .kinetic-link:hover {
+      background: var(--ink);
+      color: var(--bg);
+      padding-inline: 1.4rem;
     }
-    .post-date {
-      flex-direction: row;
-      gap: 1rem;
+
+    .kinetic-link:hover .kinetic-title,
+    .kinetic-link:hover .kinetic-date,
+    .kinetic-link:hover .kinetic-tags {
+      color: var(--bg);
+    }
+
+    .kinetic-link:hover .kinetic-arrow {
+      color: var(--accent);
+      transform: translateX(4px);
+    }
+  }
+
+  @media (max-width: 920px) {
+    .workspace-grid,
+    .lead-row {
+      grid-template-columns: 1fr;
+    }
+
+    .kinetic-link {
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem 1rem;
+    }
+
+    .kinetic-date,
+    .kinetic-tags {
+      display: none;
     }
   }
 </style>
+
+<script>
+  function initIndexFilters() {
+    const chips = document.querySelectorAll<HTMLButtonElement>('[data-idx-tag]');
+    const rows = document.querySelectorAll<HTMLElement>('#kinetic-list .kinetic-row');
+    if (!chips.length || !rows.length) return;
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const tag = chip.dataset.idxTag ?? 'all';
+        chips.forEach((c) => c.classList.toggle('active', c === chip));
+        rows.forEach((row) => {
+          const tags = (row.dataset.tags ?? '').split(',');
+          row.hidden = tag !== 'all' && !tags.includes(tag);
+        });
+      });
+    });
+  }
+
+  initIndexFilters();
+  document.addEventListener('astro:page-load', initIndexFilters);
+</script>

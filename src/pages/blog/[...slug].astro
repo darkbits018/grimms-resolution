@@ -41,8 +41,24 @@ function formatDate(date: Date) {
   pubDate={post.data.pubDate}
   updatedDate={post.data.updatedDate}
 >
-  <div class="container">
+  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+
+  <div class="container article-shell" id="article-shell">
     <header class="article-header">
+      <div class="article-topbar">
+        <a href="/blog" class="back-link mono-meta">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Journal
+        </a>
+
+        <button type="button" class="focus-toggle mono-meta" id="focus-toggle" aria-pressed="false">
+          Focus mode
+        </button>
+      </div>
+
       <div class="article-meta mono-meta">
         <time datetime={post.data.pubDate.toISOString()}>
           {formatDate(post.data.pubDate)}
@@ -50,8 +66,13 @@ function formatDate(date: Date) {
         {post.data.readingTime && <span>{post.data.readingTime}</span>}
         <span>By {siteConfig.author.name}</span>
       </div>
-      <h1 class="article-title">{post.data.title}</h1>
+
+      <h1 class="article-title" transition:name={`title-${post.id}`}>
+        {post.data.title}
+      </h1>
+
       <p class="article-desc">{post.data.description}</p>
+
       {
         post.data.tags.length > 0 && (
           <div class="tag-row">
@@ -68,7 +89,7 @@ function formatDate(date: Date) {
     <AdSlot slot={siteConfig.ads.slots.headerBanner} />
 
     <div class="article-layout">
-      <article class="prose">
+      <article class="prose" id="article-prose">
         <Content />
 
         <AdSlot slot={siteConfig.ads.slots.inArticle} />
@@ -98,133 +119,194 @@ function formatDate(date: Date) {
         </nav>
       </article>
 
-      <aside class="article-sidebar">
-        {
-          tocHeadings.length > 0 && (
-            <nav class="toc" aria-label="Table of contents">
-              <p class="toc-title">On this page</p>
-              <ul>
+      {
+        tocHeadings.length > 0 && (
+          <aside class="toc-rail" aria-label="Table of contents">
+            <div class="toc-sticky">
+              <p class="toc-label mono-meta">On this page</p>
+              <ul class="toc-list" id="toc-list">
                 {tocHeadings.map((h) => (
-                  <li class:list={[`depth-${h.depth}`]}>
-                    <a href={`#${h.slug}`}>{h.text}</a>
+                  <li class:list={['toc-item', { 'toc-sub': h.depth === 3 }]}>
+                    <a href={`#${h.slug}`} class="toc-link" data-toc-slug={h.slug}>
+                      {h.text}
+                    </a>
                   </li>
                 ))}
               </ul>
-            </nav>
-          )
-        }
-        <div class="sidebar-ad">
-          <AdSlot slot={siteConfig.ads.slots.sidebar} />
-        </div>
-      </aside>
+            </div>
+          </aside>
+        )
+      }
     </div>
   </div>
 </BaseLayout>
 
 <style>
+  .reading-progress {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 85;
+    background: var(--accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+    pointer-events: none;
+  }
+
+  .article-shell {
+    padding-top: clamp(2rem, 4.5vw, 3.5rem);
+    padding-bottom: 4rem;
+  }
+
   .article-header {
-    padding-bottom: 2rem;
+    max-width: 78ch;
+    padding-bottom: 2.25rem;
     border-bottom: 1px solid var(--border);
-    max-width: 74ch;
+    margin-bottom: 2.5rem;
+  }
+
+  .article-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    text-decoration: none;
+    color: var(--ink-muted);
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .focus-toggle {
+    padding: 0.32rem 0.78rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition:
+      border-color 150ms var(--ease-out),
+      color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out);
+  }
+
+  .focus-toggle:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  .focus-toggle[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 
   .article-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.1rem;
-    margin-bottom: 0.85rem;
+    gap: 0.65rem 1.35rem;
+    margin-bottom: 1rem;
   }
 
   .article-title {
-    font-size: clamp(2rem, 4.2vw, 3rem);
-    font-weight: 600;
-    margin-bottom: 0.9rem;
-    letter-spacing: -0.03em;
+    font-family: var(--font-serif);
+    font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    margin-bottom: 1.1rem;
   }
 
   .article-desc {
-    font-size: 1.125rem;
+    font-size: 1.14rem;
+    line-height: 1.62;
     color: var(--ink-muted);
-    line-height: 1.6;
-    margin-bottom: 1.15rem;
-  }
-
-  .tag-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-  }
-
-  .tag {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    padding: 0.18rem 0.55rem;
-    border-radius: 5px;
-    background: var(--surface-subtle);
-    color: var(--ink-muted);
-    text-decoration: none;
-  }
-
-  .tag:hover {
-    color: var(--ink);
+    margin-bottom: 1.35rem;
+    max-width: 64ch;
   }
 
   .article-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 3rem;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 3.5rem;
     align-items: start;
-    margin-top: 2rem;
   }
 
-  .article-sidebar {
+  /* Focus mode */
+  .article-shell.is-focus .article-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .article-shell.is-focus .toc-rail {
+    display: none;
+  }
+
+  .article-shell.is-focus .prose,
+  .article-shell.is-focus .article-header {
+    margin-inline: auto;
+  }
+
+  /* TOC Rail */
+  .toc-rail {
+    position: relative;
+  }
+
+  .toc-sticky {
     position: sticky;
-    top: calc(var(--header-height) + 1.5rem);
-  }
-
-  .toc {
-    padding-left: 1rem;
+    top: calc(var(--header-h) + 2rem);
+    padding-left: 1.15rem;
     border-left: 1px solid var(--border);
-    margin-bottom: 1.5rem;
   }
 
-  .toc-title {
-    font-weight: 600;
-    font-size: 0.875rem;
-    margin-bottom: 0.65rem;
-    color: var(--ink);
+  .toc-label {
+    margin-bottom: 0.85rem;
+    font-size: 0.72rem;
+    color: var(--ink-faint);
   }
 
-  .toc ul {
+  .toc-list {
     list-style: none;
-    padding: 0;
     margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
   }
 
-  .toc li {
-    margin-bottom: 0.45rem;
-    font-size: 0.86rem;
-    line-height: 1.4;
-  }
-
-  .toc li.depth-3 {
+  .toc-sub {
     padding-left: 0.85rem;
   }
 
-  .toc a {
+  .toc-link {
+    display: block;
+    font-size: 0.84rem;
+    line-height: 1.4;
     color: var(--ink-muted);
     text-decoration: none;
+    transition: color 150ms var(--ease-out);
   }
 
-  .toc a:hover {
+  .toc-link:hover,
+  .toc-link.active {
     color: var(--accent);
   }
 
+  /* Post navigation */
   .post-nav {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    margin-top: 3rem;
+    gap: 1.25rem;
+    margin-top: 3.5rem;
     padding-top: 2rem;
     border-top: 1px solid var(--border);
   }
@@ -232,48 +314,150 @@ function formatDate(date: Date) {
   .nav-card {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.9rem 1rem;
+    gap: 0.45rem;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--radius-md);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    text-decoration: none;
     background: var(--surface);
-    transition: border-color 140ms ease;
+    text-decoration: none;
+    height: 100%;
+    transition:
+      border-color 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
   }
 
-  .nav-card:hover {
-    border-color: var(--accent);
+  @media (hover: hover) and (pointer: fine) {
+    .nav-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+  }
+
+  .post-nav-next .nav-card {
+    text-align: right;
   }
 
   .nav-card-title {
-    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 0.96rem;
     font-weight: 500;
-    font-size: 0.95rem;
-  }
-
-  .post-nav-next {
-    text-align: right;
+    color: var(--ink);
+    line-height: 1.35;
   }
 
   @media (max-width: 980px) {
     .article-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
-    .article-sidebar {
-      position: static;
-      order: -1;
-    }
-    .sidebar-ad {
+
+    .toc-rail {
       display: none;
     }
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 640px) {
     .post-nav {
       grid-template-columns: 1fr;
     }
-    .post-nav-next {
+
+    .post-nav-next .nav-card {
       text-align: left;
     }
   }
 </style>
+
+<script>
+  function initArticleExperience() {
+    // 1. Reading progress bar
+    const bar = document.getElementById('reading-progress');
+    const prose = document.getElementById('article-prose');
+
+    function updateProgress() {
+      if (!bar || !prose) return;
+      const rect = prose.getBoundingClientRect();
+      const total = prose.offsetHeight - window.innerHeight * 0.55;
+      const scrolled = Math.max(0, -rect.top + window.innerHeight * 0.2);
+      const pct = total > 0 ? Math.min(1, scrolled / total) : 0;
+      bar.style.transform = `scaleX(${pct})`;
+    }
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    updateProgress();
+
+    // 2. Focus mode toggle
+    const shell = document.getElementById('article-shell');
+    const focusBtn = document.getElementById('focus-toggle');
+    if (shell && focusBtn) {
+      focusBtn.addEventListener('click', () => {
+        const active = shell.classList.toggle('is-focus');
+        focusBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        focusBtn.textContent = active ? 'Exit focus' : 'Focus mode';
+      });
+    }
+
+    // 3. Code block copy frames
+    if (prose) {
+      const pres = prose.querySelectorAll<HTMLPreElement>('pre');
+      pres.forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-frame')) return;
+        const lang = pre.getAttribute('data-language') || 'code';
+        const frame = document.createElement('div');
+        frame.className = 'code-frame';
+
+        const barEl = document.createElement('div');
+        barEl.className = 'code-frame-bar';
+        barEl.innerHTML = `<span>${lang}</span>`;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'code-copy-btn';
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', async () => {
+          const text = pre.textContent ?? '';
+          try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = 'Copied';
+            copyBtn.classList.add('copied');
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy';
+              copyBtn.classList.remove('copied');
+            }, 1600);
+          } catch {
+            copyBtn.textContent = 'Failed';
+          }
+        });
+
+        barEl.appendChild(copyBtn);
+        pre.parentNode?.insertBefore(frame, pre);
+        frame.appendChild(barEl);
+        frame.appendChild(pre);
+      });
+    }
+
+    // 4. Active TOC tracking
+    const tocLinks = document.querySelectorAll<HTMLAnchorElement>('[data-toc-slug]');
+    if (tocLinks.length && 'IntersectionObserver' in window) {
+      const headingEls = Array.from(tocLinks)
+        .map((a) => document.getElementById(a.dataset.tocSlug || ''))
+        .filter((el): el is HTMLElement => Boolean(el));
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              tocLinks.forEach((l) =>
+                l.classList.toggle('active', l.dataset.tocSlug === entry.target.id)
+              );
+            }
+          }
+        },
+        { rootMargin: '-18% 0px -70% 0px' }
+      );
+
+      headingEls.forEach((el) => io.observe(el));
+    }
+  }
+
+  initArticleExperience();
+  document.addEventListener('astro:page-load', initArticleExperience);
+</script>
