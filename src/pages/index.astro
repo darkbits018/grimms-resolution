@@ -45,7 +45,7 @@ function formatDate(date: Date) {
     <div class="wall-board fade" id="wall-board-overlay" style="--d: 60ms">
       <h1 class="board-title">
         <span class="clip"><span class="rise" style="--d: 0ms">Over-engineered</span></span>
-        <span class="clip"><span class="rise" style="--d: 80ms"><em>notes</em> on systems</span></span>
+        <span class="clip"><span class="rise" style="--d: 80ms">notes on systems</span></span>
         <span class="clip"><span class="rise" style="--d: 160ms">&amp; rogue hardware.</span></span>
       </h1>
 
@@ -57,7 +57,7 @@ function formatDate(date: Date) {
         {
           leadPost && (
             <a href={`/blog/${leadPost.id}`} class="cta-solid">
-              Read latest monograph
+              Read latest article
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="12 5 19 12 12 19"></polyline>
@@ -162,7 +162,7 @@ function formatDate(date: Date) {
   /* Unified Full-Bleed Workspace Hero */
   .workspace-hero {
     position: relative;
-    min-height: calc(100svh - var(--header-h));
+    min-height: clamp(650px, calc(100svh - var(--header-h)), 920px);
     display: flex;
     align-items: center;
     padding: clamp(2rem, 4.5vh, 3.5rem) 0;
@@ -488,7 +488,18 @@ function formatDate(date: Date) {
     }
   }
 
-  @media (max-width: 920px) {
+  @media (prefers-reduced-motion: reduce) {
+    .rise, .fade { animation: none; }
+  }
+
+  @media (max-width: 919px) {
+    .workspace-hero { display: block; min-height: 0; padding: 0 0 440px; }
+    .wall-board { padding: 2.5rem 1.5rem 1.25rem; background: var(--bg); overflow: visible; }
+    .board-title { font-size: clamp(2.3rem, 6vw, 3.4rem); }
+    .board-bio { font-size: 0.95rem; margin-bottom: 1.25rem; }
+    .board-actions { gap: 0.65rem; }
+    .cta-solid, .cta-outline { padding: 0.8rem 1rem; font-size: 0.85rem; }
+
     .workspace-grid,
     .lead-row {
       grid-template-columns: 1fr;

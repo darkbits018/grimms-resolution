@@ -62,6 +62,12 @@ const {
     z-index: 1;
   }
 
+  .crt-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+  @media (max-width: 919px) {
+    .crt-stage { top: auto; bottom: 0; height: 440px; }
+  }
+
   #crt-canvas {
     display: block;
     width: 100%;
@@ -73,6 +79,7 @@ const {
 
 <script>
   import * as THREE from 'three';
+  import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
   interface TermPost {
     id: string;
@@ -172,17 +179,22 @@ const {
     c.width = 512;
     c.height = 512;
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#201c1a';
+    ctx.fillStyle = '#685041';
     ctx.fillRect(0, 0, 512, 512);
-    for (let y = 0; y < 512; y += 2) {
-      const v = 24 + Math.floor(Math.sin(y * 0.08) * 6 + Math.random() * 10);
-      ctx.fillStyle = `rgb(${v + 4}, ${v + 1}, ${v})`;
-      ctx.fillRect(0, y, 512, 2);
+    for (let y = 0; y < 512; y++) {
+      ctx.beginPath();
+      ctx.strokeStyle = `rgba(36,24,17,${0.035 + Math.random() * 0.07})`;
+      ctx.lineWidth = 0.5 + Math.random();
+      for (let x = 0; x <= 512; x += 8) {
+        const wave = Math.sin(x * 0.012 + y * 0.07) * 2 + Math.sin(x * 0.035) * 0.5;
+        if (x === 0) ctx.moveTo(x, y + wave); else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(4, 2);
+    tex.repeat.set(3, 1);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
@@ -211,6 +223,22 @@ const {
     tex.mapping = THREE.EquirectangularReflectionMapping;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
+  }
+
+  function roundedBox(w: number, h: number, d: number) {
+    return new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.18);
+  }
+
+  function curvedScreen(w: number, h: number) {
+    const geometry = new THREE.PlaneGeometry(w, h, 36, 28);
+    const vertices = geometry.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i) / (w / 2);
+      const y = vertices.getY(i) / (h / 2);
+      vertices.setZ(i, 0.075 * (1 - x * x) * (1 - y * y));
+    }
+    geometry.computeVertexNormals();
+    return geometry;
   }
 
   const ALL_COMMANDS = [
@@ -556,7 +584,7 @@ const {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.VSMShadowMap;
 
     const envTex = createStudioEnvTexture();
     const scene = new THREE.Scene();
@@ -575,9 +603,12 @@ const {
     camera.lookAt(currentLookAt);
 
     // Room Lighting with calibrated shadow frustum
-    scene.add(new THREE.AmbientLight(0xffffff, 0.38));
+    const ambient = new THREE.HemisphereLight(0xdce8f0, 0x695244, 1.5);
+    scene.add(ambient);
     const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.6);
-    keyLight.position.set(4.5, 8.5, 7.0);
+    keyLight.position.set(-3.5, 7.5, 6.0);
+    keyLight.shadow.radius = 12;
+    keyLight.shadow.blurSamples = 16;
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.left = -10;
@@ -586,7 +617,8 @@ const {
     keyLight.shadow.camera.bottom = -6;
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 25;
-    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.bias = -0.00015;
+    keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
 
     const wallWarmLight = new THREE.PointLight(0xff8a5b, 2.8, 16);
@@ -620,57 +652,57 @@ const {
     const fbmTex = createFbmNoiseTexture(3, 3);
 
     const wallMat = new THREE.MeshStandardMaterial({
-      color: isLight() ? 0xe7e4dc : 0x11141c,
+      color: 0xc8cec9,
       bumpMap: wallBumpTex,
-      bumpScale: 0.04,
-      roughnessMap: fbmTex,
+      bumpScale: 0.003,
+
       roughness: 0.9,
       metalness: 0.02,
     });
     const deskSurfaceMat = new THREE.MeshStandardMaterial({
-      color: isLight() ? 0xd4cfc4 : 0xffffff,
-      map: isLight() ? undefined : woodTex,
+      color: 0xffffff,
+      map: woodTex,
       bumpMap: woodTex,
-      bumpScale: 0.024,
-      roughnessMap: fbmTex,
-      roughness: 0.5,
-      metalness: 0.08,
+      bumpScale: 0.003,
+
+      roughness: 0.78,
+      metalness: 0,
     });
     const creamChassis = new THREE.MeshStandardMaterial({
       color: 0xd9d4c7,
       bumpMap: fbmTex,
-      bumpScale: 0.012,
-      metalness: 0.06,
+      bumpScale: 0.0015,
+      metalness: 0,
       roughness: 0.46,
     });
     const creamDarker = new THREE.MeshStandardMaterial({
       color: 0xbcb6a8,
       bumpMap: fbmTex,
-      bumpScale: 0.014,
-      metalness: 0.08,
+      bumpScale: 0.002,
+      metalness: 0,
       roughness: 0.52,
     });
     const darkMetal = new THREE.MeshStandardMaterial({
       color: 0x1a1e26,
       bumpMap: fbmTex,
-      bumpScale: 0.012,
-      roughnessMap: fbmTex,
+      bumpScale: 0.0015,
+
       metalness: 0.65,
       roughness: 0.34,
     });
     const slatePlastic = new THREE.MeshStandardMaterial({
       color: 0x262b36,
       bumpMap: fbmTex,
-      bumpScale: 0.015,
-      roughnessMap: fbmTex,
+      bumpScale: 0.002,
+
       metalness: 0.2,
       roughness: 0.45,
     });
     const accentMat = new THREE.MeshStandardMaterial({
-      color: 0xe63917,
+      color: 0xbe4935,
       bumpMap: fbmTex,
       bumpScale: 0.01,
-      roughnessMap: fbmTex,
+
       metalness: 0.25,
       roughness: 0.28,
     });
@@ -681,12 +713,13 @@ const {
       color: 0xffffff,
       metalness: 0,
       roughness: 0.04,
-      transmission: 0.88,
+      transmission: 0,
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.065,
       ior: 1.5,
       clearcoat: 1.0,
-      envMapIntensity: 1.5,
+      envMapIntensity: 0.65,
+      depthWrite: false,
     });
 
     function shadow(m: THREE.Object3D) {
@@ -708,26 +741,26 @@ const {
     room.add(backWall);
 
     // Continuous Full-Width Desk Surface
-    const fullDesk = new THREE.Mesh(new THREE.BoxGeometry(28, 0.24, 5.2), deskSurfaceMat);
+    const fullDesk = new THREE.Mesh(roundedBox(28, 0.24, 5.2), deskSurfaceMat);
     fullDesk.position.set(0, -1.39, 0.2);
     fullDesk.receiveShadow = true;
     room.add(fullDesk);
 
     // Wall Shelf above the desk on the right-center
-    const shelf = shadow(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 0.65), deskSurfaceMat));
+    const shelf = shadow(new THREE.Mesh(roundedBox(3.4, 0.1, 0.65), deskSurfaceMat));
     shelf.position.set(2.35, 2.35, -1.85);
     room.add(shelf);
 
     // Small decorative books/boxes on the wall shelf
-    const book1 = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.42), accentMat));
+    const book1 = shadow(new THREE.Mesh(roundedBox(0.18, 0.55, 0.42), accentMat));
     book1.position.set(1.15, 2.68, -1.85);
     room.add(book1);
 
-    const book2 = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.48, 0.4), creamChassis));
+    const book2 = shadow(new THREE.Mesh(roundedBox(0.16, 0.48, 0.4), creamChassis));
     book2.position.set(1.34, 2.64, -1.85);
     room.add(book2);
 
-    const book3 = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.52, 0.42), slatePlastic));
+    const book3 = shadow(new THREE.Mesh(roundedBox(0.2, 0.52, 0.42), slatePlastic));
     book3.position.set(1.54, 2.66, -1.85);
     room.add(book3);
 
@@ -742,31 +775,31 @@ const {
     const BOARD_H = 3.55;
 
     const boardFaceMat = new THREE.MeshStandardMaterial({
-      color: isLight() ? 0xffffff : 0x0e1118,
+      color: isLight() ? 0xf1f0e9 : 0x343c40,
       bumpMap: fbmTex,
-      bumpScale: 0.018,
+      bumpScale: 0.002,
       roughness: 0.82,
       metalness: 0.05,
     });
-    const boardFace = shadow(new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, BOARD_H, 0.08), boardFaceMat));
+    const boardFace = shadow(new THREE.Mesh(roundedBox(BOARD_W, BOARD_H, 0.08), boardFaceMat));
     boardGroup.add(boardFace);
 
     // 3D Frame Rails
     const frameThick = 0.1;
     const frameDepth = 0.14;
-    const topRail = shadow(new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + frameThick * 2, frameThick, frameDepth), slatePlastic));
+    const topRail = shadow(new THREE.Mesh(roundedBox(BOARD_W + frameThick * 2, frameThick, frameDepth), slatePlastic));
     topRail.position.set(0, BOARD_H / 2 + frameThick / 2, 0.02);
     boardGroup.add(topRail);
 
-    const botRail = shadow(new THREE.Mesh(new THREE.BoxGeometry(BOARD_W + frameThick * 2, frameThick, 0.24), slatePlastic));
+    const botRail = shadow(new THREE.Mesh(roundedBox(BOARD_W + frameThick * 2, frameThick, 0.24), slatePlastic));
     botRail.position.set(0, -BOARD_H / 2 - frameThick / 2, 0.07);
     boardGroup.add(botRail);
 
-    const leftRail = shadow(new THREE.Mesh(new THREE.BoxGeometry(frameThick, BOARD_H, frameDepth), slatePlastic));
+    const leftRail = shadow(new THREE.Mesh(roundedBox(frameThick, BOARD_H, frameDepth), slatePlastic));
     leftRail.position.set(-BOARD_W / 2 - frameThick / 2, 0, 0.02);
     boardGroup.add(leftRail);
 
-    const rightRail = shadow(new THREE.Mesh(new THREE.BoxGeometry(frameThick, BOARD_H, frameDepth), slatePlastic));
+    const rightRail = shadow(new THREE.Mesh(roundedBox(frameThick, BOARD_H, frameDepth), slatePlastic));
     rightRail.position.set(BOARD_W / 2 + frameThick / 2, 0, 0.02);
     boardGroup.add(rightRail);
 
@@ -777,7 +810,7 @@ const {
       color: 0xcbd5e1,
       bumpMap: fbmTex,
       bumpScale: 0.008,
-      roughnessMap: fbmTex,
+
       metalness: 0.85,
       roughness: 0.24,
     });
@@ -808,18 +841,29 @@ const {
     const leafMat = new THREE.MeshStandardMaterial({
       color: 0x2d6a4f,
       bumpMap: fbmTex,
-      bumpScale: 0.018,
-      roughnessMap: fbmTex,
+      bumpScale: 0.002,
+
       roughness: 0.58,
     });
     for (let l = 0; l < 6; l++) {
       const a = (l / 6) * Math.PI * 2;
-      const leaf = shadow(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 8), leafMat));
+      const leaf = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), leafMat));
+      leaf.scale.set(0.075, 0.24, 0.035);
       leaf.position.set(-4.75 + Math.cos(a) * 0.12, -0.82, 0.25 + Math.sin(a) * 0.12);
-      leaf.rotation.z = -Math.cos(a) * 0.45;
+      leaf.rotation.y = -a;
+      leaf.rotation.z = -Math.cos(a) * 0.65;
       leaf.rotation.x = Math.sin(a) * 0.45;
       leftDesk.add(leaf);
     }
+
+    const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.025, 10, 32), potMat);
+    potRim.rotation.x = Math.PI / 2;
+    potRim.position.set(-4.75, -0.89, 0.25);
+    leftDesk.add(potRim);
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.23, 32), new THREE.MeshStandardMaterial({color: 0x34281c, roughness: 1}));
+    soil.rotation.x = -Math.PI / 2;
+    soil.position.set(-4.75, -0.885, 0.25);
+    leftDesk.add(soil);
 
     // 2. Open Engineering Notebook + Pen
     const nbGroup = new THREE.Group();
@@ -827,15 +871,15 @@ const {
     nbGroup.rotation.y = 0.18;
     leftDesk.add(nbGroup);
 
-    const nbCover = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.03, 0.92), darkMetal));
+    const nbCover = shadow(new THREE.Mesh(roundedBox(1.35, 0.03, 0.92), darkMetal));
     nbGroup.add(nbCover);
 
     const pageMat = new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.85, bumpMap: fbmTex, bumpScale: 0.01 });
-    const leftPage = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.86), pageMat));
+    const leftPage = shadow(new THREE.Mesh(roundedBox(0.62, 0.04, 0.86), pageMat));
     leftPage.position.set(-0.33, 0.025, 0);
     nbGroup.add(leftPage);
 
-    const rightPage = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.86), pageMat));
+    const rightPage = shadow(new THREE.Mesh(roundedBox(0.62, 0.04, 0.86), pageMat));
     rightPage.position.set(0.33, 0.025, 0);
     nbGroup.add(rightPage);
 
@@ -845,18 +889,38 @@ const {
     pen.position.set(0.22, 0.065, 0.12);
     nbGroup.add(pen);
 
+    const noteCanvas = document.createElement('canvas');
+    noteCanvas.width = 512; noteCanvas.height = 256;
+    const notes = noteCanvas.getContext('2d')!;
+    notes.strokeStyle = 'rgba(74,101,115,0.18)';
+    notes.lineWidth = 1;
+    for (let x = 0; x < 512; x += 16) { notes.beginPath(); notes.moveTo(x,0); notes.lineTo(x,256); notes.stroke(); }
+    for (let y = 0; y < 256; y += 16) { notes.beginPath(); notes.moveTo(0,y); notes.lineTo(512,y); notes.stroke(); }
+    notes.fillStyle = '#495663'; notes.font = 'italic 17px monospace';
+    notes.fillText('USB / packet notes', 22, 32);
+    notes.fillText('host -> device', 22, 66);
+    notes.fillText('0x80  GET_STATUS', 22, 93);
+    notes.fillText('capture / decode', 280, 50);
+    notes.strokeStyle = '#61727b'; notes.strokeRect(290, 90, 70, 45); notes.strokeRect(410, 90, 70, 45);
+    notes.beginPath(); notes.moveTo(360,112); notes.lineTo(410,112); notes.stroke();
+    const noteTexture = new THREE.CanvasTexture(noteCanvas);
+    noteTexture.colorSpace = THREE.SRGBColorSpace;
+    const noteInk = new THREE.Mesh(new THREE.PlaneGeometry(1.25,0.82),new THREE.MeshBasicMaterial({map:noteTexture,transparent:true,depthWrite:false}));
+    noteInk.rotation.x = -Math.PI / 2; noteInk.position.y = 0.047;
+    nbGroup.add(noteInk);
+
     // 3. Stacked Reference Books + Compact Audio DAC with Knob
-    const stackBook1 = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.14, 0.78), slatePlastic));
+    const stackBook1 = shadow(new THREE.Mesh(roundedBox(1.05, 0.14, 0.78), slatePlastic));
     stackBook1.position.set(-1.65, -1.2, 0.15);
     stackBook1.rotation.y = -0.08;
     leftDesk.add(stackBook1);
 
-    const stackBook2 = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.12, 0.72), creamDarker));
+    const stackBook2 = shadow(new THREE.Mesh(roundedBox(0.96, 0.12, 0.72), creamDarker));
     stackBook2.position.set(-1.68, -1.07, 0.16);
     stackBook2.rotation.y = 0.06;
     leftDesk.add(stackBook2);
 
-    const dacBox = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.18, 0.56), darkMetal));
+    const dacBox = shadow(new THREE.Mesh(roundedBox(0.72, 0.18, 0.56), darkMetal));
     dacBox.position.set(-0.62, -1.18, -0.15);
     leftDesk.add(dacBox);
 
@@ -880,7 +944,7 @@ const {
     room.add(deskRoot);
 
     // Desk Mat
-    const deskMat = shadow(new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.05, 2.9), slatePlastic));
+    const deskMat = shadow(new THREE.Mesh(roundedBox(4.2, 0.05, 2.9), slatePlastic));
     deskMat.position.set(0.08, -1.24, 0.5);
     deskRoot.add(deskMat);
 
@@ -888,35 +952,35 @@ const {
     const monitor = new THREE.Group();
     deskRoot.add(monitor);
 
-    const outerBezel = shadow(new THREE.Mesh(new THREE.BoxGeometry(2.85, 2.28, 0.42), creamChassis));
+    const outerBezel = shadow(new THREE.Mesh(roundedBox(2.85, 2.28, 0.42), creamChassis));
     outerBezel.position.set(0, 0.36, 0.25);
     monitor.add(outerBezel);
 
-    const innerLip = shadow(new THREE.Mesh(new THREE.BoxGeometry(2.44, 1.88, 0.14), creamDarker));
+    const innerLip = shadow(new THREE.Mesh(roundedBox(2.44, 1.88, 0.14), creamDarker));
     innerLip.position.set(0, 0.4, 0.42);
     monitor.add(innerLip);
 
-    const screenMask = new THREE.Mesh(new THREE.BoxGeometry(2.26, 1.7, 0.06), darkMetal);
+    const screenMask = new THREE.Mesh(roundedBox(2.26, 1.7, 0.06), darkMetal);
     screenMask.position.set(0, 0.4, 0.47);
     monitor.add(screenMask);
 
-    const screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.12, 1.56), screenMat);
+    const screenMesh = new THREE.Mesh(curvedScreen(2.12, 1.56), screenMat);
     screenMesh.position.set(0, 0.4, 0.505);
     monitor.add(screenMesh);
 
-    const glassLayer = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 1.58), glassOverlayMat);
-    glassLayer.position.set(0, 0.4, 0.52);
+    const glassLayer = new THREE.Mesh(curvedScreen(2.12, 1.56), glassOverlayMat);
+    glassLayer.position.set(0, 0.4, 0.508);
     monitor.add(glassLayer);
 
-    const rearMid = shadow(new THREE.Mesh(new THREE.BoxGeometry(2.42, 1.92, 0.85), creamChassis));
+    const rearMid = shadow(new THREE.Mesh(roundedBox(2.42, 1.92, 0.85), creamChassis));
     rearMid.position.set(0, 0.36, -0.35);
     monitor.add(rearMid);
 
-    const rearTail = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.25, 0.65), creamDarker));
+    const rearTail = shadow(new THREE.Mesh(roundedBox(1.55, 1.25, 0.65), creamDarker));
     rearTail.position.set(0, 0.32, -1.02);
     monitor.add(rearTail);
 
-    const ventGeo = new THREE.BoxGeometry(0.05, 0.04, 0.68);
+    const ventGeo = roundedBox(0.05, 0.04, 0.68);
     for (let v = 0; v < 7; v++) {
       const vy = 0.72 - v * 0.13;
       const vl = new THREE.Mesh(ventGeo, darkMetal);
@@ -938,11 +1002,11 @@ const {
     knob2.position.set(0.94, -0.62, 0.47);
     monitor.add(knob2);
 
-    const powerBtn = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.07), accentMat));
+    const powerBtn = shadow(new THREE.Mesh(roundedBox(0.14, 0.09, 0.07), accentMat));
     powerBtn.position.set(1.18, -0.62, 0.47);
     monitor.add(powerBtn);
 
-    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.07, 0.02), darkMetal);
+    const badge = new THREE.Mesh(roundedBox(0.45, 0.07, 0.02), darkMetal);
     badge.position.set(-0.98, -0.62, 0.47);
     monitor.add(badge);
 
@@ -964,25 +1028,31 @@ const {
     swivelNeck.position.set(0, -0.92, -0.05);
     monitor.add(swivelNeck);
 
-    const swivelBase = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 1.45), creamChassis));
+    const swivelBase = shadow(new THREE.Mesh(roundedBox(1.85, 0.12, 1.45), creamChassis));
     swivelBase.position.set(0, -1.12, 0.02);
     monitor.add(swivelBase);
 
     // External Drive Unit
-    const driveBox = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.36, 1.25), creamDarker));
+    const driveBox = shadow(new THREE.Mesh(roundedBox(0.95, 0.36, 1.25), creamDarker));
     driveBox.position.set(1.62, -1.03, 0.18);
     deskRoot.add(driveBox);
 
-    const driveSlot = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.04, 0.04), darkMetal);
+    const driveSlot = new THREE.Mesh(roundedBox(0.66, 0.04, 0.04), darkMetal);
     driveSlot.position.set(1.62, -1.0, 0.81);
     deskRoot.add(driveSlot);
 
-    const ejectBtn = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.05), accentMat);
+    const ejectBtn = new THREE.Mesh(roundedBox(0.1, 0.06, 0.05), accentMat);
     ejectBtn.position.set(1.9, -1.08, 0.81);
     deskRoot.add(ejectBtn);
 
     // Coffee Mug
-    const mug = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.34, 24), creamChassis));
+    const mug = shadow(new THREE.Mesh(new THREE.LatheGeometry([
+      new THREE.Vector2(0, -0.17), new THREE.Vector2(0.13, -0.17),
+      new THREE.Vector2(0.15, -0.15), new THREE.Vector2(0.17, 0.15),
+      new THREE.Vector2(0.164, 0.17), new THREE.Vector2(0.148, 0.17),
+      new THREE.Vector2(0.145, 0.14), new THREE.Vector2(0.125, -0.12),
+      new THREE.Vector2(0, -0.12),
+    ], 48), creamChassis));
     mug.position.set(1.56, -1.04, 1.32);
     deskRoot.add(mug);
 
@@ -1014,19 +1084,19 @@ const {
     kbGroup.rotation.x = 0.09;
     deskRoot.add(kbGroup);
 
-    const kbCase = shadow(new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.12, 0.92), creamChassis));
+    const kbCase = shadow(new THREE.Mesh(roundedBox(2.55, 0.12, 0.92), creamChassis));
     kbGroup.add(kbCase);
 
-    const kbPlate = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.02, 0.76), darkMetal);
+    const kbPlate = new THREE.Mesh(roundedBox(2.38, 0.02, 0.76), darkMetal);
     kbPlate.position.y = 0.06;
     kbGroup.add(kbPlate);
 
-    const keyGeo = new THREE.BoxGeometry(0.145, 0.065, 0.145);
+    const keyGeo = roundedBox(0.145, 0.065, 0.145);
     for (let r = 0; r < 4; r++) {
       for (let c = -6; c <= 6; c++) {
         if (r === 3 && Math.abs(c) <= 2) {
           if (c === 0) {
-            const space = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.065, 0.145), creamDarker));
+            const space = shadow(new THREE.Mesh(roundedBox(0.88, 0.065, 0.145), creamDarker));
             space.position.set(0, 0.09, -0.25 + r * 0.175);
             kbGroup.add(space);
           }
@@ -1055,12 +1125,74 @@ const {
     const cable = shadow(new THREE.Mesh(cableGeo, darkMetal));
     deskRoot.add(cable);
 
-    // Sync wall, desk, and board colors with Light/Dark theme
-    const themeObs = new MutationObserver(() => {
-      wallMat.color.setHex(isLight() ? 0xe7e4dc : 0x101218);
-      deskSurfaceMat.color.setHex(isLight() ? 0xd4cfc4 : 0x1a1d26);
-      boardFaceMat.color.setHex(isLight() ? 0xffffff : 0x0e1118);
+    const ceramic = new THREE.MeshPhysicalMaterial({ color: 0xc7d3cd, roughness: 0.22, clearcoat: 0.7 });
+    mug.material = ceramic;
+    const mugRim = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.014, 10, 40), ceramic);
+    mugRim.rotation.x = Math.PI / 2;
+    mugRim.position.set(1.56, -0.87, 1.32);
+    deskRoot.add(mugRim);
+    const handle = shadow(new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.025, 12, 32), ceramic));
+    handle.position.set(1.76, -1.025, 1.32);
+    deskRoot.add(handle);
+    coffee.position.y = -0.89;
+
+    // Small manufacturing details make the molded ABS shell read at close range.
+    const seam = new THREE.Mesh(roundedBox(2.78, 2.19, 0.025), creamDarker);
+    seam.position.set(0, 0.36, 0.025);
+    monitor.add(seam);
+    for (let i = 0; i < 15; i++) {
+      const vent = new THREE.Mesh(roundedBox(0.055, 0.012, 0.48), darkMetal);
+      vent.position.set(-0.91 + i * 0.13, 1.325, -0.38);
+      monitor.add(vent);
+    }
+
+    const legends = document.createElement('canvas');
+    legends.width = 1024; legends.height = 256;
+    const legendCtx = legends.getContext('2d')!;
+    legendCtx.font = '24px monospace';
+    legendCtx.fillStyle = '#454a46';
+    const rows = ['~1234567890-=', ' QWERTYUIOP[]', ' ASDFGHJKL;', ' ZXCVBNM'];
+    rows.forEach((row, r) => [...row].slice(0,13).forEach((label, c) => {
+      if (r === 3 && c >= 4 && c <= 8) return;
+      legendCtx.fillText(label, c * 78 + 20, r * 64 + 30);
+    }));
+    const legendTex = new THREE.CanvasTexture(legends);
+    legendTex.colorSpace = THREE.SRGBColorSpace;
+    const legendPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.31, 0.7), new THREE.MeshBasicMaterial({map: legendTex, transparent: true, depthWrite: false}));
+    legendPlane.rotation.x = -Math.PI / 2;
+    legendPlane.position.set(0, 0.128, 0.012);
+    kbGroup.add(legendPlane);
+    kbGroup.rotation.y = -0.035;
+
+    const shelfDetails = new THREE.Group();
+    room.add(shelfDetails);
+    [book1, book2, book3].forEach((book, i) => {
+      const pages = new THREE.Mesh(roundedBox(0.12, 0.43 - i * 0.015, 0.015), pageMat);
+      pages.position.copy(book.position).add(new THREE.Vector3(0, 0, 0.214));
+      shelfDetails.add(pages);
+      for (let j = 0; j < 6; j++) {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.002), creamDarker);
+        line.position.copy(pages.position).add(new THREE.Vector3(0, -0.16 + j * 0.06, 0.009));
+        shelfDetails.add(line);
+      }
     });
+
+    function applyRoomTheme() {
+      const day = isLight();
+      wallMat.color.setHex(day ? 0xc8cec9 : 0x59656b);
+      boardFaceMat.color.setHex(day ? 0xf1f0e9 : 0x343c40);
+      ambient.intensity = day ? 1.65 : 0.65;
+      keyLight.intensity = day ? 2.5 : 0.7;
+      keyLight.color.setHex(day ? 0xfff4df : 0xb6cce4);
+      wallWarmLight.intensity = day ? 0 : 0.35;
+      lampSpot.intensity = day ? 1.2 : 3.8;
+      screenGlow.intensity = day ? 0.12 : 0.45;
+      renderer.toneMappingExposure = day ? 1.05 : 0.9;
+    }
+    applyRoomTheme();
+
+    // Sync wall, desk, and board colors with Light/Dark theme
+    const themeObs = new MutationObserver(applyRoomTheme);
     themeObs.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],
@@ -1068,14 +1200,17 @@ const {
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.activeElement !== stage && !isFocusedScreen) return;
       const activeTag = (document.activeElement?.tagName ?? '').toUpperCase();
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
 
       const cmdBackdrop = document.getElementById('cmd-backdrop');
       if (cmdBackdrop && !cmdBackdrop.hidden) return;
 
+      if (e.key === 'Tab') { isFocusedScreen = false; return; }
       if (e.key === 'Escape' && isFocusedScreen) {
         isFocusedScreen = false;
+        stage.blur();
         return;
       }
 
@@ -1111,13 +1246,22 @@ const {
       camera.aspect = rect.width / rect.height;
       camera.updateProjectionMatrix();
       renderer.setSize(rect.width, rect.height, false);
+      renderer.shadowMap.needsUpdate = true;
       // Responsive horizontal framing for narrow screens
       if (rect.width < 920) {
-        deskRoot.position.set(0, -0.4, 0);
+        deskRoot.position.set(0, 0, 0);
+        defaultCamPos.set(0, 1.4, rect.width < 500 ? 10.8 : 8.7);
+        defaultLookAt.set(0, 0.1, 0);
+        leftDesk.visible = false;
+        shelf.visible = shelfDetails.visible = book1.visible = book2.visible = book3.visible = false;
         focusedCamPos.set(0, 0.15, 5.2);
         focusedLookAt.set(0, 0.0, 0.4);
       } else {
         deskRoot.position.set(2.55, 0, 0);
+        defaultCamPos.set(-0.15, 1.35, Math.max(9.8, 12.4 / camera.aspect));
+        defaultLookAt.set(-0.15, 0.25, 0);
+        leftDesk.visible = true;
+        shelf.visible = shelfDetails.visible = book1.visible = book2.visible = book3.visible = true;
         focusedCamPos.set(2.55, 0.55, 5.1);
         focusedLookAt.set(2.55, 0.35, 0.4);
       }
@@ -1217,7 +1361,7 @@ const {
           float grain = rand(vUv * 800.0 + fract(uTime * 17.3)) - 0.5;
           float vig = smoothstep(0.45, 1.15, distance(vUv, vec2(0.5)));
           vec3 col = vec3(grain * 0.5);
-          float alpha = abs(grain) * 0.11 + vig * 0.15;
+          float alpha = abs(grain) * 0.018 + vig * 0.08;
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -1225,6 +1369,9 @@ const {
     const noiseQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), noiseMat);
     noiseScene.add(noiseQuad);
 
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
+    let lastDisplayFrame = -1;
     let raf = 0;
     const clock = new THREE.Clock();
 
@@ -1232,26 +1379,27 @@ const {
       raf = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      display.draw(t);
+      if (t - lastDisplayFrame > 1 / 20) { display.draw(t); lastDisplayFrame = t; }
       hddLedMat.color.setHex(Math.sin(t * 9) > 0.35 ? 0xf59e0b : 0x452b05);
       noiseUniforms.uTime.value = reduce ? 0 : t;
 
       if (isFocusedScreen) {
-        camera.position.lerp(focusedCamPos, 0.1);
-        currentLookAt.lerp(focusedLookAt, 0.1);
+        camera.position.lerp(focusedCamPos, reduce ? 1 : 0.1);
+        currentLookAt.lerp(focusedLookAt, reduce ? 1 : 0.1);
         camera.lookAt(currentLookAt);
 
         deskRoot.rotation.y += (0 - deskRoot.rotation.y) * 0.12;
         deskRoot.rotation.x += (0 - deskRoot.rotation.x) * 0.12;
       } else {
-        camera.position.lerp(defaultCamPos, 0.1);
-        currentLookAt.lerp(defaultLookAt, 0.1);
+        camera.position.lerp(defaultCamPos, reduce ? 1 : 0.1);
+        currentLookAt.lerp(defaultLookAt, reduce ? 1 : 0.1);
         camera.lookAt(currentLookAt);
 
         deskRoot.rotation.y += (-0.1 - deskRoot.rotation.y) * 0.12;
         deskRoot.rotation.x += (0.02 - deskRoot.rotation.x) * 0.12;
       }
 
+      if (isFocusedScreen || Math.abs(deskRoot.rotation.y + 0.1) > 0.001) renderer.shadowMap.needsUpdate = true;
       camera.updateMatrixWorld();
       projectBoardOverlay();
       renderer.clear();
@@ -1270,22 +1418,26 @@ const {
       window.removeEventListener('scroll', onWindowScroll);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('wheel', onWheel);
+      noteTexture.dispose();
+      legendTex.dispose();
+      scene.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((material) => material.dispose());
+        }
+      });
       fbmTex.dispose();
       wallBumpTex.dispose();
       woodTex.dispose();
       noiseQuad.geometry.dispose();
       noiseMat.dispose();
-      cableGeo.dispose();
-      keyGeo.dispose();
-      knobGeo.dispose();
-      ventGeo.dispose();
       envTex.dispose();
       display.tex.dispose();
       renderer.dispose();
     };
   }
 
-  initCRT();
   document.addEventListener('astro:page-load', initCRT);
   document.addEventListener('astro:before-swap', () => {
     if (cleanupCRT) {

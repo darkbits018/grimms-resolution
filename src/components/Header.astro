@@ -195,6 +195,12 @@ const navLinks = [
   }
 
   @media (max-width: 640px) {
+    .site-header { height: auto; }
+    .header-inner { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; padding-block: 0.65rem; }
+    .brand { grid-column: 1; grid-row: 1; }
+    .header-actions { grid-column: 2; grid-row: 1; }
+    .main-nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+
     .brand-name {
       font-size: 0.95rem;
     }
