@@ -626,7 +626,7 @@ const {
     scene.add(wallWarmLight);
 
     const lampSpot = new THREE.PointLight(0xffb86c, 3.2, 6);
-    lampSpot.position.set(1.2, 0.1, -0.1);
+    lampSpot.position.set(-6.17, 0.16, -0.2);
     scene.add(lampSpot);
 
     const screenGlow = new THREE.PointLight(0x4ade80, 1.4, 6);
@@ -768,11 +768,11 @@ const {
     // 3D WALL-MOUNTED BOARD (Wider, left side of backWall)
     // =========================================================================
     const boardGroup = new THREE.Group();
-    boardGroup.position.set(-2.75, 0.72, -2.12);
+    boardGroup.position.set(-4.175, 1.18, -2.12);
     room.add(boardGroup);
 
-    const BOARD_W = 5.45;
-    const BOARD_H = 3.55;
+    const BOARD_W = 8.3;
+    const BOARD_H = 4.48;
 
     const boardFaceMat = new THREE.MeshStandardMaterial({
       color: isLight() ? 0xf1f0e9 : 0x343c40,
@@ -832,121 +832,12 @@ const {
     const leftDesk = new THREE.Group();
     room.add(leftDesk);
 
-    // 1. Potted Succulent / Desk Plant on far left
-    const potMat = new THREE.MeshStandardMaterial({ color: 0xc26d4a, roughness: 0.72, bumpMap: fbmTex, bumpScale: 0.015 });
-    const pot = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.38, 20), potMat));
-    pot.position.set(-4.75, -1.08, 0.25);
-    leftDesk.add(pot);
-
-    const leafMat = new THREE.MeshStandardMaterial({
-      color: 0x2d6a4f,
-      bumpMap: fbmTex,
-      bumpScale: 0.002,
-
-      roughness: 0.58,
-    });
-    for (let l = 0; l < 6; l++) {
-      const a = (l / 6) * Math.PI * 2;
-      const leaf = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), leafMat));
-      leaf.scale.set(0.075, 0.24, 0.035);
-      leaf.position.set(-4.75 + Math.cos(a) * 0.12, -0.82, 0.25 + Math.sin(a) * 0.12);
-      leaf.rotation.y = -a;
-      leaf.rotation.z = -Math.cos(a) * 0.65;
-      leaf.rotation.x = Math.sin(a) * 0.45;
-      leftDesk.add(leaf);
-    }
-
-    const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.025, 10, 32), potMat);
-    potRim.rotation.x = Math.PI / 2;
-    potRim.position.set(-4.75, -0.89, 0.25);
-    leftDesk.add(potRim);
-    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.23, 32), new THREE.MeshStandardMaterial({color: 0x34281c, roughness: 1}));
-    soil.rotation.x = -Math.PI / 2;
-    soil.position.set(-4.75, -0.885, 0.25);
-    leftDesk.add(soil);
-
-    // 2. Open Engineering Notebook + Pen
-    const nbGroup = new THREE.Group();
-    nbGroup.position.set(-3.15, -1.24, 0.75);
-    nbGroup.rotation.y = 0.18;
-    leftDesk.add(nbGroup);
-
-    const nbCover = shadow(new THREE.Mesh(roundedBox(1.35, 0.03, 0.92), darkMetal));
-    nbGroup.add(nbCover);
-
-    const pageMat = new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.85, bumpMap: fbmTex, bumpScale: 0.01 });
-    const leftPage = shadow(new THREE.Mesh(roundedBox(0.62, 0.04, 0.86), pageMat));
-    leftPage.position.set(-0.33, 0.025, 0);
-    nbGroup.add(leftPage);
-
-    const rightPage = shadow(new THREE.Mesh(roundedBox(0.62, 0.04, 0.86), pageMat));
-    rightPage.position.set(0.33, 0.025, 0);
-    nbGroup.add(rightPage);
-
-    const pen = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.68, 12), accentMat));
-    pen.rotation.z = Math.PI / 2;
-    pen.rotation.y = -0.32;
-    pen.position.set(0.22, 0.065, 0.12);
-    nbGroup.add(pen);
-
-    const noteCanvas = document.createElement('canvas');
-    noteCanvas.width = 512; noteCanvas.height = 256;
-    const notes = noteCanvas.getContext('2d')!;
-    notes.strokeStyle = 'rgba(74,101,115,0.18)';
-    notes.lineWidth = 1;
-    for (let x = 0; x < 512; x += 16) { notes.beginPath(); notes.moveTo(x,0); notes.lineTo(x,256); notes.stroke(); }
-    for (let y = 0; y < 256; y += 16) { notes.beginPath(); notes.moveTo(0,y); notes.lineTo(512,y); notes.stroke(); }
-    notes.fillStyle = '#495663'; notes.font = 'italic 17px monospace';
-    notes.fillText('USB / packet notes', 22, 32);
-    notes.fillText('host -> device', 22, 66);
-    notes.fillText('0x80  GET_STATUS', 22, 93);
-    notes.fillText('capture / decode', 280, 50);
-    notes.strokeStyle = '#61727b'; notes.strokeRect(290, 90, 70, 45); notes.strokeRect(410, 90, 70, 45);
-    notes.beginPath(); notes.moveTo(360,112); notes.lineTo(410,112); notes.stroke();
-    const noteTexture = new THREE.CanvasTexture(noteCanvas);
-    noteTexture.colorSpace = THREE.SRGBColorSpace;
-    const noteInk = new THREE.Mesh(new THREE.PlaneGeometry(1.25,0.82),new THREE.MeshBasicMaterial({map:noteTexture,transparent:true,depthWrite:false}));
-    noteInk.rotation.x = -Math.PI / 2; noteInk.position.y = 0.047;
-    nbGroup.add(noteInk);
-
-    // 3. Stacked Reference Books + Compact Audio DAC with Knob
-    const stackBook1 = shadow(new THREE.Mesh(roundedBox(1.05, 0.14, 0.78), slatePlastic));
-    stackBook1.position.set(-1.65, -1.2, 0.15);
-    stackBook1.rotation.y = -0.08;
-    leftDesk.add(stackBook1);
-
-    const stackBook2 = shadow(new THREE.Mesh(roundedBox(0.96, 0.12, 0.72), creamDarker));
-    stackBook2.position.set(-1.68, -1.07, 0.16);
-    stackBook2.rotation.y = 0.06;
-    leftDesk.add(stackBook2);
-
-    const dacBox = shadow(new THREE.Mesh(roundedBox(0.72, 0.18, 0.56), darkMetal));
-    dacBox.position.set(-0.62, -1.18, -0.15);
-    leftDesk.add(dacBox);
-
-    const dacKnob = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.08, 20), pinMat));
-    dacKnob.rotation.x = Math.PI / 2;
-    dacKnob.position.set(-0.42, -1.18, 0.15);
-    leftDesk.add(dacKnob);
-
-    const dacLed = new THREE.Mesh(
-      new THREE.SphereGeometry(0.02, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0x3b82f6 })
-    );
-    dacLed.position.set(-0.82, -1.18, 0.14);
-    leftDesk.add(dacLed);
-
     // =========================================================================
     // WORKSTATION GROUP (Placed on the right side of the desk: x = 2.35)
     // =========================================================================
     const deskRoot = new THREE.Group();
     deskRoot.position.set(2.55, 0, 0);
     room.add(deskRoot);
-
-    // Desk Mat
-    const deskMat = shadow(new THREE.Mesh(roundedBox(4.2, 0.05, 2.9), slatePlastic));
-    deskMat.position.set(0.08, -1.24, 0.5);
-    deskRoot.add(deskMat);
 
     // CRT Monitor
     const monitor = new THREE.Group();
@@ -1063,20 +954,23 @@ const {
     coffee.position.set(1.56, -0.875, 1.32);
     deskRoot.add(coffee);
 
-    // Desk Lamp
+    // Desk lamp relocated to the far left of the cleared worktop.
+    const lampGroup = new THREE.Group();
+    lampGroup.position.set(-5.65, -0.06, 0.05);
+    room.add(lampGroup);
     const lampBase = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.06, 22), darkMetal));
-    lampBase.position.set(-1.68, -1.18, -0.25);
-    deskRoot.add(lampBase);
+    lampBase.position.set(-0.78, -1.18, -0.25);
+    lampGroup.add(lampBase);
 
     const lampStem = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.45, 12), darkMetal));
-    lampStem.position.set(-1.68, -0.46, -0.25);
+    lampStem.position.set(-0.78, -0.46, -0.25);
     lampStem.rotation.z = -0.16;
-    deskRoot.add(lampStem);
+    lampGroup.add(lampStem);
 
     const lampHead = shadow(new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.34, 22), accentMat));
-    lampHead.position.set(-1.42, 0.22, -0.25);
+    lampHead.position.set(-0.52, 0.22, -0.25);
     lampHead.rotation.z = -0.7;
-    deskRoot.add(lampHead);
+    lampGroup.add(lampHead);
 
     // Mechanical Keyboard + Coiled Cable
     const kbGroup = new THREE.Group();
@@ -1136,6 +1030,53 @@ const {
     deskRoot.add(handle);
     coffee.position.y = -0.89;
 
+    const cupGroup = new THREE.Group();
+    cupGroup.position.set(5.28, -1.27, 1.1);
+    room.add(cupGroup);
+    [mug, coffee, mugRim, handle].forEach((part) => {
+      part.position.sub(new THREE.Vector3(1.56, -1.21, 1.32));
+      part.position.y += 0.075;
+      cupGroup.add(part);
+    });
+
+    // Pressed turtle coaster: raised eyes and an open, screaming mouth.
+    const turtle = new THREE.Group();
+    cupGroup.add(turtle);
+    const turtleGreen = new THREE.MeshStandardMaterial({color: 0x71974a, roughness: 0.55});
+    const shellMat = new THREE.MeshStandardMaterial({color: 0x4b6334, roughness: 0.62});
+    const mouthMat = new THREE.MeshStandardMaterial({color: 0x391b18, roughness: 0.8});
+    const eyeWhite = new THREE.MeshStandardMaterial({color: 0xf4edd6, roughness: 0.4});
+    const pupilMat = new THREE.MeshStandardMaterial({color: 0x161b12, roughness: 0.3});
+    function turtleOval(x: number, y: number, z: number, sx: number, sy: number, sz: number, material: THREE.Material) {
+      const mesh = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), material));
+      mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz); turtle.add(mesh); return mesh;
+    }
+    const shell = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.27, 0.065, 48), shellMat));
+    shell.position.y = 0.034; turtle.add(shell);
+    const shellRim = new THREE.Mesh(new THREE.TorusGeometry(0.246,0.018,10,48),turtleGreen);
+    shellRim.rotation.x = Math.PI / 2; shellRim.position.y = 0.034; turtle.add(shellRim);
+    for (const side of [-1,1]) {
+      for (const front of [-1,1]) {
+        const foot = turtleOval(side * 0.235,0.055,front * 0.16,0.12,0.035,0.065,turtleGreen);
+        foot.rotation.z = side * 0.3;
+      }
+    }
+    turtleOval(0,0.055,-0.28,0.045,0.028,0.10,turtleGreen);
+    turtleOval(0,0.12,0.29,0.115,0.105,0.10,turtleGreen);
+    // Dark inset framed by an oval lip, with tongue and two small upper teeth.
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.065,0.015,12,32),turtleGreen);
+    lip.position.set(0,0.105,0.381); lip.scale.y = 1.15; turtle.add(lip);
+    turtleOval(0,0.105,0.378,0.059,0.073,0.013,mouthMat);
+    turtleOval(0,0.061,0.393,0.033,0.013,0.009,new THREE.MeshStandardMaterial({color:0xc36d65}));
+    for (const side of [-1,1]) {
+      turtleOval(side*0.067,0.213,0.33,0.048,0.056,0.041,turtleGreen);
+      turtleOval(side*0.067,0.218,0.365,0.033,0.04,0.019,eyeWhite);
+      turtleOval(side*0.067,0.223,0.382,0.015,0.023,0.008,pupilMat);
+      const tooth = new THREE.Mesh(roundedBox(0.024,0.022,0.013),eyeWhite);
+      tooth.position.set(side*0.022,0.154,0.393); turtle.add(tooth);
+    }
+    turtle.rotation.y = -0.2;
+
     // Small manufacturing details make the molded ABS shell read at close range.
     const seam = new THREE.Mesh(roundedBox(2.78, 2.19, 0.025), creamDarker);
     seam.position.set(0, 0.36, 0.025);
@@ -1164,6 +1105,7 @@ const {
     kbGroup.add(legendPlane);
     kbGroup.rotation.y = -0.035;
 
+    const pageMat = new THREE.MeshStandardMaterial({color: 0xf1efe8, roughness: 0.85});
     const shelfDetails = new THREE.Group();
     room.add(shelfDetails);
     [book1, book2, book3].forEach((book, i) => {
@@ -1253,6 +1195,8 @@ const {
         defaultCamPos.set(0, 1.4, rect.width < 500 ? 10.8 : 8.7);
         defaultLookAt.set(0, 0.1, 0);
         leftDesk.visible = false;
+        lampGroup.visible = false;
+        cupGroup.position.x = 1.9;
         shelf.visible = shelfDetails.visible = book1.visible = book2.visible = book3.visible = false;
         focusedCamPos.set(0, 0.15, 5.2);
         focusedLookAt.set(0, 0.0, 0.4);
@@ -1261,6 +1205,32 @@ const {
         defaultCamPos.set(-0.15, 1.35, Math.max(9.8, 12.4 / camera.aspect));
         defaultLookAt.set(-0.15, 0.25, 0);
         leftDesk.visible = true;
+        lampGroup.visible = true;
+        cupGroup.position.x = 5.28;
+        const layoutCamera = camera.clone();
+        layoutCamera.position.copy(defaultCamPos);
+        layoutCamera.lookAt(defaultLookAt);
+        layoutCamera.updateMatrixWorld();
+        function xAtFraction(fraction: number, y: number, z: number) {
+          const projected = new THREE.Vector3(0, y, z).project(layoutCamera);
+          const ray = new THREE.Raycaster();
+          ray.setFromCamera(new THREE.Vector2(fraction * 2 - 1, projected.y), layoutCamera);
+          const point = new THREE.Vector3();
+          ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1), -z), point);
+          return point.x;
+        }
+        lampGroup.position.x = xAtFraction(0.082, -1.24, -0.2) + 0.78;
+        lampSpot.position.x = lampGroup.position.x - 0.52;
+        cupGroup.position.x = xAtFraction(0.906, -1.1, 1.1);
+        const boardTop = new THREE.Vector3(0, 1.18 + BOARD_H / 2, -2.12).project(layoutCamera);
+        const boardRay = new THREE.Raycaster();
+        boardRay.setFromCamera(new THREE.Vector2(-0.95, boardTop.y), layoutCamera);
+        const edge = new THREE.Vector3();
+        boardRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 2.12), edge);
+        const leftEdge = edge.x;
+        const rightEdge = -0.025;
+        boardGroup.scale.x = (rightEdge - leftEdge) / BOARD_W;
+        boardGroup.position.x = (leftEdge + rightEdge) / 2;
         shelf.visible = shelfDetails.visible = book1.visible = book2.visible = book3.visible = true;
         focusedCamPos.set(2.55, 0.55, 5.1);
         focusedLookAt.set(2.55, 0.35, 0.4);
@@ -1306,12 +1276,12 @@ const {
       }
       boardGroup.visible = true;
       tlVec.set(
-        boardGroup.position.x - BOARD_W / 2,
+        boardGroup.position.x - BOARD_W * boardGroup.scale.x / 2,
         boardGroup.position.y + BOARD_H / 2,
         boardGroup.position.z + 0.05
       );
       brVec.set(
-        boardGroup.position.x + BOARD_W / 2,
+        boardGroup.position.x + BOARD_W * boardGroup.scale.x / 2,
         boardGroup.position.y - BOARD_H / 2,
         boardGroup.position.z + 0.05
       );
@@ -1418,7 +1388,6 @@ const {
       window.removeEventListener('scroll', onWindowScroll);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('wheel', onWheel);
-      noteTexture.dispose();
       legendTex.dispose();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {

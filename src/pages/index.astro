@@ -186,8 +186,10 @@ function formatDate(date: Date) {
     z-index: 3;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    padding: clamp(1.35rem, 2.5vw, 2.25rem);
+    justify-content: flex-start;
+    align-items: flex-start;
+    text-align: left;
+    padding: 2rem clamp(1.5rem, 3.5vw, 4rem);
     background: transparent;
     border: 0;
     box-shadow: none;
@@ -252,7 +254,7 @@ function formatDate(date: Date) {
     line-height: 1.65;
     color: var(--ink-muted);
     max-width: 52ch;
-    margin-bottom: 1.9rem;
+    margin-bottom: 1.2rem;
   }
 
   .board-actions {
