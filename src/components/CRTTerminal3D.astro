@@ -49,6 +49,10 @@ const {
   aria-label="Interactive 3D Developer Workspace"
 >
   <canvas id="crt-canvas"></canvas>
+  <button class="cup-action" type="button" aria-label="Take a sip" aria-pressed="false" hidden>
+    <span class="cup-hint">Take a sip</span>
+  </button>
+  <span class="cup-status" role="status" aria-live="polite"></span>
 </div>
 
 <style>
@@ -67,6 +71,42 @@ const {
   @media (max-width: 919px) {
     .crt-stage { top: auto; bottom: 0; height: 440px; }
   }
+
+  .cup-action {
+    position: absolute;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .cup-action[hidden] { display: none; }
+  .cup-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .cup-hint {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 7px 12px;
+    font: 500 13px var(--font-sans);
+    box-shadow: 0 4px 16px #0002;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+  }
+  .cup-action:hover .cup-hint, .cup-action:focus-visible .cup-hint { opacity: 1; }
+  .cup-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (prefers-reduced-motion: reduce) { .cup-hint { transition: none; } }
 
   #crt-canvas {
     display: block;
@@ -1033,10 +1073,12 @@ const {
     const cupGroup = new THREE.Group();
     cupGroup.position.set(5.28, -1.27, 1.1);
     room.add(cupGroup);
+    const cupBody = new THREE.Group();
+    cupGroup.add(cupBody);
     [mug, coffee, mugRim, handle].forEach((part) => {
       part.position.sub(new THREE.Vector3(1.56, -1.21, 1.32));
       part.position.y += 0.075;
-      cupGroup.add(part);
+      cupBody.add(part);
     });
 
     // Pressed turtle coaster: raised eyes and an open, screaming mouth.
@@ -1055,10 +1097,12 @@ const {
     shell.position.y = 0.034; turtle.add(shell);
     const shellRim = new THREE.Mesh(new THREE.TorusGeometry(0.246,0.018,10,48),turtleGreen);
     shellRim.rotation.x = Math.PI / 2; shellRim.position.y = 0.034; turtle.add(shellRim);
+    const turtleFeet: THREE.Mesh[] = [];
     for (const side of [-1,1]) {
       for (const front of [-1,1]) {
         const foot = turtleOval(side * 0.235,0.055,front * 0.16,0.12,0.035,0.065,turtleGreen);
         foot.rotation.z = side * 0.3;
+        turtleFeet.push(foot);
       }
     }
     turtleOval(0,0.055,-0.28,0.045,0.028,0.10,turtleGreen);
@@ -1066,16 +1110,88 @@ const {
     // Dark inset framed by an oval lip, with tongue and two small upper teeth.
     const lip = new THREE.Mesh(new THREE.TorusGeometry(0.065,0.015,12,32),turtleGreen);
     lip.position.set(0,0.105,0.381); lip.scale.y = 1.15; turtle.add(lip);
-    turtleOval(0,0.105,0.378,0.059,0.073,0.013,mouthMat);
-    turtleOval(0,0.061,0.393,0.033,0.013,0.009,new THREE.MeshStandardMaterial({color:0xc36d65}));
+    const mouth = turtleOval(0,0.105,0.378,0.059,0.073,0.013,mouthMat);
+    const tongue = turtleOval(0,0.061,0.393,0.033,0.013,0.009,new THREE.MeshStandardMaterial({color:0xc36d65}));
+    const turtleEyes: THREE.Mesh[] = [];
+    const turtleTeeth: THREE.Mesh[] = [];
     for (const side of [-1,1]) {
       turtleOval(side*0.067,0.213,0.33,0.048,0.056,0.041,turtleGreen);
-      turtleOval(side*0.067,0.218,0.365,0.033,0.04,0.019,eyeWhite);
-      turtleOval(side*0.067,0.223,0.382,0.015,0.023,0.008,pupilMat);
+      turtleEyes.push(turtleOval(side*0.067,0.218,0.365,0.033,0.04,0.019,eyeWhite));
+      turtleEyes.push(turtleOval(side*0.067,0.223,0.382,0.015,0.023,0.008,pupilMat));
       const tooth = new THREE.Mesh(roundedBox(0.024,0.022,0.013),eyeWhite);
-      tooth.position.set(side*0.022,0.154,0.393); turtle.add(tooth);
+      tooth.position.set(side*0.022,0.154,0.393); turtle.add(tooth); turtleTeeth.push(tooth);
     }
     turtle.rotation.y = -0.2;
+
+    const cupAction = stage.querySelector<HTMLButtonElement>('.cup-action')!;
+    const cupHint = cupAction.querySelector<HTMLElement>('.cup-hint')!;
+    const cupStatus = stage.querySelector<HTMLElement>('.cup-status')!;
+    let cupLifted = false;
+    let cupProgress = 0;
+    const eyeRestScales = turtleEyes.map((eye) => eye.scale.y);
+    const cupBounds = new THREE.Box3();
+    const cupCorner = new THREE.Vector3();
+
+    function toggleCup(event: MouseEvent) {
+      event.stopPropagation();
+      isFocusedScreen = false;
+      cupLifted = !cupLifted;
+      const label = cupLifted ? 'Put cup down' : 'Take a sip';
+      cupAction.setAttribute('aria-label', label);
+      cupAction.setAttribute('aria-pressed', String(cupLifted));
+      cupHint.textContent = label;
+      cupStatus.textContent = cupLifted ? 'Cup lifted. The turtle relaxes.' : 'Cup set down. The turtle is screaming again.';
+    }
+    cupAction.addEventListener('click', toggleCup);
+
+    function updateCup(delta: number) {
+      const target = cupLifted ? 1 : 0;
+      const previous = cupProgress;
+      cupProgress = reduce ? target : THREE.MathUtils.damp(cupProgress, target, 8, delta);
+      if (Math.abs(cupProgress - target) < 0.001) cupProgress = target;
+      cupBody.position.set(-0.08 * cupProgress, 0.78 * cupProgress, 0.14 * cupProgress);
+      cupBody.rotation.z = -0.18 * cupProgress;
+      // The coaster stays on the desk; releasing the shell closes the face.
+      shell.position.y = 0.034 + 0.025 * cupProgress;
+      shellRim.position.y = shell.position.y;
+      lip.scale.y = THREE.MathUtils.lerp(1.15, 0.16, cupProgress);
+      mouth.scale.y = THREE.MathUtils.lerp(0.073, 0.009, cupProgress);
+      tongue.visible = cupProgress < 0.5;
+      turtleTeeth.forEach((tooth) => { tooth.visible = cupProgress < 0.5; });
+      turtleEyes.forEach((eye, i) => {
+        eye.scale.y = eyeRestScales[i] * (1 - 0.82 * cupProgress);
+        eye.position.y = (i % 2 === 0 ? 0.218 : 0.223) - 0.018 * cupProgress;
+      });
+      turtleFeet.forEach((foot) => {
+        foot.position.y = 0.055 - 0.025 * cupProgress;
+        foot.rotation.z = Math.sign(foot.position.x) * 0.3 * (1 - cupProgress);
+      });
+      if (previous !== cupProgress) renderer.shadowMap.needsUpdate = true;
+    }
+
+    function positionCupAction() {
+      cupGroup.updateWorldMatrix(true, true);
+      cupBounds.setFromObject(cupBody);
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      let inView = true;
+      for (const x of [cupBounds.min.x, cupBounds.max.x]) {
+        for (const y of [cupBounds.min.y, cupBounds.max.y]) {
+          for (const z of [cupBounds.min.z, cupBounds.max.z]) {
+            cupCorner.set(x, y, z).project(camera);
+            inView = inView && cupCorner.z > -1 && cupCorner.z < 1;
+            const px = (cupCorner.x + 1) * stage!.clientWidth / 2;
+            const py = (1 - cupCorner.y) * stage!.clientHeight / 2;
+            left = Math.min(left, px); right = Math.max(right, px);
+            top = Math.min(top, py); bottom = Math.max(bottom, py);
+          }
+        }
+      }
+      cupAction.hidden = !inView || right < 0 || left > stage!.clientWidth || bottom < 0 || top > stage!.clientHeight;
+      cupAction.style.left = `${(left + right) / 2}px`;
+      cupAction.style.top = `${(top + bottom) / 2}px`;
+      cupAction.style.width = `${Math.max(44, right - left + 8)}px`;
+      cupAction.style.height = `${Math.max(44, bottom - top + 8)}px`;
+    }
 
     // Small manufacturing details make the molded ABS shell read at close range.
     const seam = new THREE.Mesh(roundedBox(2.78, 2.19, 0.025), creamDarker);
@@ -1144,7 +1260,7 @@ const {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.activeElement !== stage && !isFocusedScreen) return;
       const activeTag = (document.activeElement?.tagName ?? '').toUpperCase();
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(activeTag)) return;
 
       const cmdBackdrop = document.getElementById('cmd-backdrop');
       if (cmdBackdrop && !cmdBackdrop.hidden) return;
@@ -1344,10 +1460,13 @@ const {
     let lastDisplayFrame = -1;
     let raf = 0;
     const clock = new THREE.Clock();
+    let previousTime = 0;
 
     function animate() {
       raf = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
+      updateCup(Math.min(t - previousTime, 0.05));
+      previousTime = t;
 
       if (t - lastDisplayFrame > 1 / 20) { display.draw(t); lastDisplayFrame = t; }
       hddLedMat.color.setHex(Math.sin(t * 9) > 0.35 ? 0xf59e0b : 0x452b05);
@@ -1371,6 +1490,7 @@ const {
 
       if (isFocusedScreen || Math.abs(deskRoot.rotation.y + 0.1) > 0.001) renderer.shadowMap.needsUpdate = true;
       camera.updateMatrixWorld();
+      positionCupAction();
       projectBoardOverlay();
       renderer.clear();
       renderer.render(scene, camera);
@@ -1382,6 +1502,9 @@ const {
 
     cleanupCRT = () => {
       cancelAnimationFrame(raf);
+      cupAction.removeEventListener('click', toggleCup);
+      cupAction.hidden = true;
+      cupStatus.textContent = '';
       ro.disconnect();
       themeObs.disconnect();
       window.removeEventListener('keydown', onKeyDown);
