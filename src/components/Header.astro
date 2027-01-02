@@ -76,7 +76,6 @@ const navLinks = [
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
         <span class="cmd-label">Search</span>
-        <kbd class="cmd-kbd">⌘K</kbd>
       </button>
       <ThemeToggle />
     </div>
@@ -184,16 +183,6 @@ const navLinks = [
     color: var(--ink);
   }
 
-  .cmd-kbd {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    padding: 0.1rem 0.36rem;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-    background: var(--bg-elevated);
-    color: var(--ink-faint);
-  }
-
   @media (max-width: 640px) {
     .site-header { height: auto; }
     .header-inner { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; padding-block: 0.65rem; }
@@ -205,8 +194,7 @@ const navLinks = [
       font-size: 0.95rem;
     }
 
-    .cmd-label,
-    .cmd-kbd {
+    .cmd-label {
       display: none;
     }
 

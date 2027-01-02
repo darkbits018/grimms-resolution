@@ -25,6 +25,7 @@ interface Props {
   type?: 'website' | 'article';
   pubDate?: Date;
   updatedDate?: Date;
+  ogImage?: string;
 }
 
 const {
@@ -34,11 +35,13 @@ const {
   type = 'website',
   pubDate,
   updatedDate,
+  ogImage = '/og/home.svg',
 } = Astro.props;
 
 const pageTitle = title ? `${title} — ${siteConfig.title}` : siteConfig.title;
 const resolvedCanonical =
   canonicalUrl ?? new URL(Astro.url.pathname, Astro.site ?? siteConfig.url).toString();
+const resolvedOgImage = new URL(ogImage, Astro.site ?? siteConfig.url).toString();
 
 const jsonLd =
   type === 'article' && pubDate
@@ -94,10 +97,12 @@ const jsonLd =
     <meta property="og:description" content={description} />
     <meta property="og:url" content={resolvedCanonical} />
     <meta property="og:site_name" content={siteConfig.title} />
+    <meta property="og:image" content={resolvedOgImage} />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedOgImage} />
 
     <ClientRouter />
 

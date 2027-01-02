@@ -1,81 +1,135 @@
 ---
 ---
 
-<button
-  id="theme-toggle"
-  type="button"
-  class="theme-toggle"
-  aria-label="Toggle color theme"
-  title="Toggle light or dark theme"
->
-  <svg
-    class="icon-sun"
-    width="17"
-    height="17"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.75"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
+<div class="pull-chain-anchor">
+  <button
+    id="theme-toggle"
+    type="button"
+    class="pull-chain-btn"
+    aria-label="Pull chain to toggle color theme"
+    title="Pull to toggle light or dark theme"
   >
-    <circle cx="12" cy="12" r="4"></circle>
-    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-  </svg>
-  <svg
-    class="icon-moon"
-    width="17"
-    height="17"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.75"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-  </svg>
-</button>
+    <span class="chain-bulb" aria-hidden="true">
+      <svg class="bulb-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path class="bulb-glow" d="M12 2.5a5.5 5.5 0 0 0-3.85 9.42c.67.66 1.15 1.48 1.32 2.41l.08.42h4.9l.08-.42c.17-.93.65-1.75 1.32-2.41A5.5 5.5 0 0 0 12 2.5Z"></path>
+        <path class="bulb-filament" d="M10.2 14.5v-2.6l1-1.1.8 1 .8-1 1 1.1v2.6"></path>
+        <path d="M9.6 17.3h4.8"></path>
+        <path d="M10.4 19.6h3.2"></path>
+      </svg>
+    </span>
+    <span class="chain-drop" aria-hidden="true">
+      <svg class="chain-svg" width="32" height="190" viewBox="-16 0 32 190" overflow="visible">
+        <path class="chain-cord-path" d="M 0 0 L 0 132" fill="none" stroke="#9ca3af" stroke-width="2.2" stroke-linecap="round" />
+        <g class="chain-beads-g"></g>
+        <g class="chain-fob-g" transform="translate(0, 128)">
+          <circle class="chain-fob-body" cx="0" cy="0" r="5.2" />
+        </g>
+      </svg>
+    </span>
+  </button>
+</div>
 
 <style>
-  .theme-toggle {
+  .pull-chain-anchor {
+    position: relative;
+    z-index: 120;
+    width: 34px;
+    height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
+    overflow: visible;
+  }
+
+  .pull-chain-btn {
+    position: relative;
+    width: 34px;
     height: 36px;
     padding: 0;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--surface);
+    border: 0;
+    background: transparent;
     color: var(--ink-muted);
-    cursor: pointer;
-    transition:
-      border-color 150ms var(--ease-out),
-      color 150ms var(--ease-out),
-      background-color 150ms var(--ease-out);
+    cursor: grab;
+    touch-action: none;
+    overflow: visible;
+    outline: none;
   }
-
-  .theme-toggle:hover {
+  .pull-chain-btn:hover {
     color: var(--ink);
-    border-color: var(--border-strong);
-    background: var(--surface-subtle);
+  }
+  .pull-chain-btn:active {
+    cursor: grabbing;
+  }
+  .pull-chain-btn:focus-visible .chain-bulb {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
 
-  .icon-sun {
-    display: none;
-  }
-  .icon-moon {
-    display: block;
+  .chain-bulb {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: transparent;
+    transition: color 200ms ease, filter 250ms ease, transform 200ms ease;
   }
 
-  :global(:root[data-theme='dark']) .icon-sun {
-    display: block;
+  .pull-chain-btn:hover .chain-bulb {
+    transform: translateY(1px);
   }
-  :global(:root[data-theme='dark']) .icon-moon {
-    display: none;
+
+  .bulb-filament {
+    opacity: 0.7;
+  }
+
+  :global(:root[data-theme='dark']) .chain-bulb {
+    color: #fcd34d;
+    filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.75));
+  }
+  :global(:root[data-theme='dark']) .bulb-glow {
+    fill: rgba(251, 191, 36, 0.22);
+  }
+  :global(:root[data-theme='dark']) .bulb-filament {
+    stroke: #fef08a;
+    opacity: 1;
+  }
+
+  .chain-drop {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + 12px);
+    transform: translateX(-50%);
+    width: 32px;
+    height: 190px;
+    pointer-events: auto;
+    overflow: visible;
+  }
+
+  .chain-svg {
+    display: block;
+    overflow: visible;
+  }
+
+  .chain-fob-body {
+    fill: #9ca3af;
+    stroke: #4b5563;
+    stroke-width: 1;
+  }
+
+  :global(:root[data-theme='dark']) .chain-fob-body {
+    fill: #e5e7eb;
+    stroke: #6b7280;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chain-bulb {
+      transition: none;
+    }
   }
 </style>
 
@@ -84,12 +138,7 @@
     if (window.__grThemeBound) return;
     window.__grThemeBound = true;
 
-    document.addEventListener('click', function (e) {
-      var target = e.target;
-      if (!target || !target.closest) return;
-      var btn = target.closest('#theme-toggle');
-      if (!btn) return;
-
+    function toggleTheme() {
       var root = document.documentElement;
       var current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
       var next = current === 'dark' ? 'light' : 'dark';
@@ -100,6 +149,175 @@
       if (meta) {
         meta.setAttribute('content', next === 'dark' ? '#0b0c10' : '#f6f5f0');
       }
+    }
+
+    var restLen = 128;
+    var numBeads = 22;
+    var beadEls = [];
+    var pull = 0;
+    var pullVel = 0;
+    var angle = 0;
+    var angVel = 0;
+    var dragState = null;
+    var lastTime = performance.now();
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function ensureBeads() {
+      var g = document.querySelector('.chain-beads-g');
+      if (!g) return null;
+      if (beadEls.length !== numBeads || g.children.length !== numBeads) {
+        g.innerHTML = '';
+        beadEls = [];
+        for (var i = 0; i < numBeads; i++) {
+          var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('r', '1.9');
+          c.setAttribute('fill', '#d1d5db');
+          c.setAttribute('stroke', '#4b5563');
+          c.setAttribute('stroke-width', '0.5');
+          g.appendChild(c);
+          beadEls.push(c);
+        }
+      }
+      return g;
+    }
+
+    function renderChain() {
+      var cord = document.querySelector('.chain-cord-path');
+      var fob = document.querySelector('.chain-fob-g');
+      if (!cord || !fob) return;
+      ensureBeads();
+
+      var len = restLen + pull;
+      var sinA = Math.sin(angle);
+      var cosA = Math.cos(angle);
+      var tipX = sinA * len;
+      var tipY = cosA * len;
+
+      cord.setAttribute('d', 'M 0 0 L ' + tipX.toFixed(2) + ' ' + tipY.toFixed(2));
+
+      for (var i = 0; i < beadEls.length; i++) {
+        var d = ((i + 1) / (beadEls.length + 1)) * len;
+        beadEls[i].setAttribute('cx', (sinA * d).toFixed(2));
+        beadEls[i].setAttribute('cy', (cosA * d).toFixed(2));
+      }
+
+      fob.setAttribute('transform', 'translate(' + tipX.toFixed(2) + ', ' + tipY.toFixed(2) + ')');
+    }
+
+    function stepPhysics(now) {
+      var dt = Math.min(0.025, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (!dragState && !reduced) {
+        // Stiff switch spring for vertical pull-down click
+        var springForce = -320 * pull - 18 * pullVel;
+        pullVel += springForce * dt;
+        pull += pullVel * dt;
+
+        // Clean rigid pendulum swing (like the video after letting go)
+        var gravTorque = -26 * Math.sin(angle) - 1.15 * angVel;
+        angVel += gravTorque * dt;
+        angle += angVel * dt;
+      }
+
+      renderChain();
+      requestAnimationFrame(stepPhysics);
+    }
+    requestAnimationFrame(stepPhysics);
+
+    document.addEventListener('pointerdown', function (e) {
+      var target = e.target;
+      if (!target || !target.closest) return;
+      var btn = target.closest('#theme-toggle');
+      if (!btn || e.button !== 0) return;
+
+      dragState = {
+        btn: btn,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        pulled: false,
+        moved: false,
+      };
+      if (btn.setPointerCapture) {
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      }
     });
+
+    document.addEventListener('pointermove', function (e) {
+      if (!dragState) {
+        var t = e.target;
+        if (t && t.closest && t.closest('#theme-toggle')) {
+          angVel = Math.max(-2.5, Math.min(2.5, angVel + (e.movementX || 0) * 0.04));
+        }
+        return;
+      }
+      if (e.pointerId !== dragState.pointerId) return;
+      var dx = e.clientX - dragState.startX;
+      var dy = e.clientY - dragState.startY;
+      if (Math.hypot(dx, dy) > 4) dragState.moved = true;
+
+      pull = Math.max(0, Math.min(24, dy));
+      angle = Math.max(-0.32, Math.min(0.32, dx / 160));
+      angVel = Math.max(-4, Math.min(4, (e.clientX - dragState.lastX) * 0.08));
+      dragState.lastX = e.clientX;
+
+      if (!dragState.pulled && dy >= 14) {
+        dragState.pulled = true;
+        toggleTheme();
+        pullVel = -140;
+      }
+    });
+
+    function clearDrag(wasClick) {
+      if (!dragState) return;
+      var btn = dragState.btn;
+      var pid = dragState.pointerId;
+      dragState = null;
+      if (btn && btn.hasPointerCapture && btn.hasPointerCapture(pid)) {
+        try { btn.releasePointerCapture(pid); } catch (_) {}
+      }
+      if (wasClick) {
+        pull = 18;
+        pullVel = -120;
+        angVel += 0.9;
+        toggleTheme();
+      }
+    }
+
+    function endPull(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      var wasClick = !dragState.moved && !dragState.pulled;
+      clearDrag(wasClick);
+    }
+
+    document.addEventListener('pointerup', endPull);
+    document.addEventListener('pointercancel', endPull);
+    document.addEventListener('lostpointercapture', endPull);
+    window.addEventListener('blur', function () { clearDrag(false); });
+
+    window.addEventListener('scroll', function () {
+      if (!reduced && !dragState) {
+        pullVel = Math.max(-90, Math.min(90, pullVel + 24));
+        angVel += 0.12;
+      }
+    }, { passive: true });
+
+    document.addEventListener('keydown', function (e) {
+      var target = e.target;
+      if (!target || !target.closest) return;
+      var btn = target.closest('#theme-toggle');
+      if (!btn) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        pull = 18;
+        pullVel = -120;
+        angVel += 0.9;
+        toggleTheme();
+      }
+    });
+
+    document.addEventListener('astro:page-load', renderChain);
   })();
 </script>

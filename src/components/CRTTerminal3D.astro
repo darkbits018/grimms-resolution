@@ -53,6 +53,24 @@ const {
     <span class="cup-hint">Take a sip</span>
   </button>
   <span class="cup-status" role="status" aria-live="polite"></span>
+  <div class="sticky-composer" hidden role="dialog" aria-label="Write a sticky note">
+    <div class="sticky-tape" aria-hidden="true"></div>
+    <textarea class="sticky-input" maxlength="90" rows="3" placeholder="leave a note on the board..."></textarea>
+    <div class="sticky-footer">
+      <div class="sticky-colors" role="radiogroup" aria-label="Note color">
+        <button type="button" class="sticky-swatch is-active" data-color="#fef08a" style="background:#fef08a" aria-label="Yellow"></button>
+        <button type="button" class="sticky-swatch" data-color="#bbf7d0" style="background:#bbf7d0" aria-label="Mint"></button>
+        <button type="button" class="sticky-swatch" data-color="#fed7aa" style="background:#fed7aa" aria-label="Peach"></button>
+        <button type="button" class="sticky-swatch" data-color="#bae6fd" style="background:#bae6fd" aria-label="Sky"></button>
+      </div>
+      <div class="sticky-btns">
+        <button type="button" class="sticky-cancel">Cancel</button>
+        <button type="button" class="sticky-submit">Stick on board</button>
+      </div>
+    </div>
+  </div>
+  <div class="lamp-flashbang" aria-hidden="true"></div>
+  <button type="button" class="focus-back-btn" hidden>← Back to desk</button>
 </div>
 
 <style>
@@ -82,8 +100,8 @@ const {
     background: transparent;
     border: 0;
     border-radius: 12px;
-    cursor: pointer;
-    touch-action: manipulation;
+    cursor: grab;
+    touch-action: none;
   }
   .cup-action[hidden] { display: none; }
   .cup-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
@@ -115,11 +133,120 @@ const {
     cursor: default;
     position: relative;
   }
+
+  .lamp-flashbang {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    will-change: opacity;
+    background: radial-gradient(
+      circle at var(--gx, 20%) var(--gy, 50%),
+      rgba(255, 255, 255, 1) 0%,
+      var(--glare-tint, rgba(255, 226, 175, 0.96)) 26%,
+      rgba(255, 252, 245, 0.94) 68%,
+      rgba(255, 255, 255, 0.9) 100%
+    );
+  }
+
+  .sticky-composer {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(-1.5deg);
+    z-index: 20;
+    width: min(300px, calc(100vw - 2rem));
+    padding: 1.4rem 1.1rem 0.95rem;
+    background: #fef08a;
+    color: #1f2328;
+    border-radius: 3px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.2);
+    font-family: 'Board Handwriting', var(--font-sans), cursive;
+  }
+  .sticky-composer[hidden] { display: none; }
+  .sticky-tape {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%) rotate(1.5deg);
+    width: 74px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    backdrop-filter: blur(2px);
+  }
+  .sticky-input {
+    width: 100%;
+    resize: none;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #1f2328;
+    font-family: 'Board Handwriting', cursive, sans-serif;
+    font-size: 1.35rem;
+    line-height: 1.25;
+  }
+  .sticky-input::placeholder { color: rgba(31, 35, 40, 0.45); }
+  .sticky-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    border-top: 1px dashed rgba(31, 35, 40, 0.2);
+  }
+  .sticky-colors { display: flex; gap: 6px; }
+  .sticky-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(31, 35, 40, 0.25);
+    cursor: pointer;
+    padding: 0;
+  }
+  .sticky-swatch.is-active {
+    border-color: #1f2328;
+    transform: scale(1.15);
+  }
+  .sticky-btns { display: flex; gap: 6px; }
+  .sticky-cancel, .sticky-submit {
+    border: 1px solid rgba(31, 35, 40, 0.25);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font: 600 12px var(--font-sans);
+    cursor: pointer;
+  }
+  .sticky-cancel { background: rgba(255, 255, 255, 0.45); color: #1f2328; }
+  .sticky-submit { background: #1f2328; color: #fef08a; border-color: #1f2328; }
+
+  .focus-back-btn {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(15, 17, 23, 0.86);
+    color: #f4f2ec;
+    font: 600 13px var(--font-sans);
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .focus-back-btn[hidden] { display: none; }
+  .focus-back-btn:hover { background: rgba(15, 17, 23, 0.96); }
 </style>
 
 <script>
   import * as THREE from 'three';
   import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+  import { Reflector } from 'three/addons/objects/Reflector.js';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
   interface TermPost {
     id: string;
@@ -214,31 +341,6 @@ const {
     return tex;
   }
 
-  function createWoodTexture() {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#685041';
-    ctx.fillRect(0, 0, 512, 512);
-    for (let y = 0; y < 512; y++) {
-      ctx.beginPath();
-      ctx.strokeStyle = `rgba(36,24,17,${0.035 + Math.random() * 0.07})`;
-      ctx.lineWidth = 0.5 + Math.random();
-      for (let x = 0; x <= 512; x += 8) {
-        const wave = Math.sin(x * 0.012 + y * 0.07) * 2 + Math.sin(x * 0.035) * 0.5;
-        if (x === 0) ctx.moveTo(x, y + wave); else ctx.lineTo(x, y + wave);
-      }
-      ctx.stroke();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 1);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }
-
   function createStudioEnvTexture() {
     const c = document.createElement('canvas');
     c.width = 512;
@@ -270,12 +372,20 @@ const {
   }
 
   function curvedScreen(w: number, h: number) {
-    const geometry = new THREE.PlaneGeometry(w, h, 36, 28);
+    const geometry = new THREE.PlaneGeometry(w, h, 64, 48);
     const vertices = geometry.attributes.position;
-    for (let i = 0; i < vertices.count; i++) {
-      const x = vertices.getX(i) / (w / 2);
-      const y = vertices.getY(i) / (h / 2);
-      vertices.setZ(i, 0.075 * (1 - x * x) * (1 - y * y));
+    const radius = 0.10;
+    for (let i=0; i<vertices.count; i++) {
+      const x=vertices.getX(i), y=vertices.getY(i);
+      const ax=Math.abs(x), ay=Math.abs(y);
+      const cx=Math.max(0, ax-(w/2-radius));
+      const cy=Math.max(0, ay-(h/2-radius));
+      const length=Math.hypot(cx,cy);
+      if (length > radius) {
+        vertices.setX(i, Math.sign(x)*(w/2-radius+cx*radius/length));
+        vertices.setY(i, Math.sign(y)*(h/2-radius+cy*radius/length));
+      }
+      vertices.setZ(i, 0.025*(1-Math.pow(x/(w/2),2))*(1-Math.pow(y/(h/2),2)));
     }
     geometry.computeVertexNormals();
     return geometry;
@@ -291,6 +401,7 @@ const {
     'ls',
     'cd',
     'theme',
+    'lamp',
     'search',
     'neofetch',
     'socials',
@@ -299,6 +410,10 @@ const {
     'x',
     'whoami',
     'ping',
+    'projects',
+    'now',
+    'hexdump',
+    'snake',
     'clear',
     'exit',
   ];
@@ -310,10 +425,11 @@ const {
     posts: TermPost[],
     tags: string[],
     config: TermConfig,
-    onExitFocus: () => void
+    onExitFocus: () => void,
+    onLampCommand?: (arg: string) => { text: string; kind?: 'ok' | 'info' | 'err' }
   ) {
     const c = document.createElement('canvas');
-    c.width = 1024;
+    c.width = 1536;
     c.height = 768;
     const ctx = c.getContext('2d')!;
     const tex = new THREE.CanvasTexture(c);
@@ -336,7 +452,71 @@ const {
     let typedBuffer = '';
     const cmdHistory: string[] = [];
     let cmdHistIdx = -1;
-    const MAX_LINES = 8;
+    const MAX_LINES = 14;
+
+    interface TelemetryData {
+      colo: string;
+      country: string;
+      noteCount: number;
+    }
+    let telemetry: TelemetryData = { colo: 'LOCAL', country: 'DEV', noteCount: 1 };
+    function refreshTelemetry(cb?: (ms: number) => void) {
+      const t0 = performance.now();
+      fetch('/api/telemetry')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && typeof data.colo === 'string') {
+            telemetry = {
+              colo: data.colo,
+              country: data.country || 'EDGE',
+              noteCount: Number(data.noteCount ?? telemetry.noteCount),
+            };
+          }
+          if (cb) cb(Math.max(1, Math.round(performance.now() - t0)));
+        })
+        .catch(() => {
+          if (cb) cb(Math.max(1, Math.round(performance.now() - t0)));
+        });
+    }
+    refreshTelemetry();
+
+    // Snake mini-game state inside the CRT display
+    const SNAKE_COLS = 36;
+    const SNAKE_ROWS = 14;
+    let snakeActive = false;
+    let snakeBody: [number, number][] = [];
+    let snakeDir: [number, number] = [1, 0];
+    let snakeNextDir: [number, number] = [1, 0];
+    let snakeFood: [number, number] = [18, 7];
+    let snakeScore = 0;
+    let lastSnakeStep = 0;
+
+    function spawnSnakeFood() {
+      let fx = 0, fy = 0, tries = 0;
+      do {
+        fx = Math.floor(Math.random() * SNAKE_COLS);
+        fy = Math.floor(Math.random() * SNAKE_ROWS);
+        tries++;
+      } while (tries < 50 && snakeBody.some((s) => s[0] === fx && s[1] === fy));
+      snakeFood = [fx, fy];
+    }
+    function startSnake() {
+      snakeActive = true;
+      snakeBody = [
+        [10, 7],
+        [9, 7],
+        [8, 7],
+      ];
+      snakeDir = [1, 0];
+      snakeNextDir = [1, 0];
+      snakeScore = 0;
+      lastSnakeStep = performance.now();
+      spawnSnakeFood();
+    }
+    function stopSnake(msg?: string) {
+      snakeActive = false;
+      if (msg) pushLine(msg, 'ok');
+    }
 
     function pushLine(text: string, kind: TermLine['kind'] = 'info') {
       history.push({ text, kind });
@@ -376,9 +556,19 @@ const {
       const lower = cmd.toLowerCase();
 
       if (lower === 'help') {
-        pushLine('posts, read <n>, latest, tags, grep <q>', 'ok');
-        pushLine('ls, cd <dir>, theme, search, neofetch', 'ok');
-        pushLine('socials, whoami, ping, clear, exit', 'info');
+        pushLine('posts           list recent dispatches', 'ok');
+        pushLine('read <n>|latest open post #n or latest', 'ok');
+        pushLine('tags | grep <q> list tags or filter posts', 'ok');
+        pushLine('ls | cd <dir>   list or go (blog/about/contact)', 'ok');
+        pushLine('cat about.txt   author bio · whoami · neofetch', 'info');
+        pushLine('socials         github · linkedin · x', 'info');
+        pushLine('theme [d|l]     toggle or set dark/light mode', 'info');
+        pushLine('lamp <arg>      on|off|dim|warm|cool|amber', 'ok');
+        pushLine('lamp aim <t>    desk|board|center|notebook', 'ok');
+        pushLine('projects | now  active builds & current focus', 'info');
+        pushLine('hexdump <n>     hex view of post · snake (game)', 'info');
+        pushLine('search | ping   command palette | edge latency', 'info');
+        pushLine('clear | exit    clear screen | zoom out', 'info');
       } else if (lower === 'posts' || lower === 'ls blog' || lower === 'ls blog/') {
         if (!posts.length) {
           pushLine('no posts found', 'err');
@@ -441,8 +631,10 @@ const {
       } else if (lower === 'neofetch') {
         pushLine('OS   : GRIMM-OS v2.4 x86_64', 'ok');
         pushLine(`HOST : ${config.authorName}`, 'info');
-        pushLine('STACK: Python · FastAPI · Three.js', 'info');
-        pushLine(`POSTS: ${posts.length} dispatches`, 'ok');
+        pushLine(`EDGE : ${telemetry.colo} (${telemetry.country}) · Workers`, 'info');
+        pushLine('STACK: Python · FastAPI · Three.js · D1', 'info');
+        pushLine(`DATA : ${posts.length} dispatches · ${telemetry.noteCount} board notes`, 'ok');
+        refreshTelemetry();
       } else if (lower === 'socials') {
         pushLine('github  : darkbits018', 'info');
         pushLine('linkedin: abhaygp', 'info');
@@ -462,6 +654,14 @@ const {
         setTheme('dark');
       } else if (lower === 'theme light') {
         setTheme('light');
+      } else if (lower === 'lamp' || lower.startsWith('lamp ')) {
+        const arg = lower === 'lamp' ? '' : lower.slice(5).trim();
+        if (onLampCommand) {
+          const res = onLampCommand(arg);
+          pushLine(res.text, res.kind ?? 'ok');
+        } else {
+          pushLine('lamp controller offline', 'err');
+        }
       } else if (lower === 'search') {
         pushLine('opening command palette...', 'ok');
         onExitFocus();
@@ -469,7 +669,35 @@ const {
       } else if (lower === 'ls') {
         pushLine('blog/  about/  contact/  about.txt  rss.xml', 'info');
       } else if (lower === 'ping') {
-        pushLine('PONG 0.42ms — all systems nominal', 'ok');
+        pushLine('pinging edge worker...', 'info');
+        refreshTelemetry((ms) => {
+          pushLine(`PONG ${ms}ms — edge ${telemetry.colo} (${telemetry.country})`, 'ok');
+        });
+      } else if (lower === 'projects') {
+        pushLine('grimm-3d-desk   interactive Astro + Three.js blog', 'ok');
+        pushLine('jvc-usb-re      2001 cam USB protocol RE (Python)', 'info');
+        pushLine('esp32-ble-gatt  JSON over BLE GATT bridge', 'info');
+        pushLine('learning-hub    project & session sync MCP', 'info');
+      } else if (lower === 'now') {
+        pushLine('NOW //', 'ok');
+        pushLine('· wiring Cloudflare D1 & edge telemetry', 'info');
+        pushLine('· reverse-engineering legacy USB protocols', 'info');
+        pushLine('· building Python async + AI tooling', 'info');
+      } else if (lower === 'hexdump' || lower.startsWith('hexdump ')) {
+        const arg = lower === 'hexdump' ? '1' : lower.slice(8).trim();
+        const idx = Math.max(1, Math.min(posts.length || 1, Number(arg) || 1)) - 1;
+        const src = posts[idx] ? `${posts[idx].title} (${posts[idx].id})` : 'GRIMM-01 KERNEL OK';
+        for (let off = 0; off < Math.min(src.length, 32); off += 8) {
+          const chunk = src.slice(off, off + 8);
+          const hex = Array.from(chunk)
+            .map((ch) => ch.charCodeAt(0).toString(16).padStart(2, '0'))
+            .join(' ')
+            .padEnd(23, ' ');
+          const ascii = chunk.replace(/[^\x20-\x7e]/g, '.');
+          pushLine(`${off.toString(16).padStart(8, '0')}: ${hex} |${ascii}|`, 'info');
+        }
+      } else if (lower === 'snake') {
+        startSnake();
       } else if (lower === 'clear') {
         history = [];
       } else if (lower === 'exit' || lower === 'quit') {
@@ -518,45 +746,77 @@ const {
     }
 
     function draw(t: number) {
-      const grad = ctx.createRadialGradient(512, 384, 60, 512, 384, 640);
+      const grad = ctx.createRadialGradient(768, 384, 60, 768, 384, 850);
       grad.addColorStop(0, '#0a1412');
       grad.addColorStop(1, '#030605');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1024, 768);
+      ctx.fillRect(0, 0, 1536, 768);
 
       ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
       for (let y = 0; y < 768; y += 6) {
-        ctx.fillRect(0, y, 1024, 2);
+        ctx.fillRect(0, y, 1536, 2);
       }
 
       ctx.fillStyle = 'rgba(255, 77, 46, 0.16)';
-      ctx.fillRect(0, 0, 1024, 66);
+      ctx.fillRect(0, 0, 1536, 66);
       ctx.fillStyle = '#ff6b52';
       ctx.font = '700 24px monospace';
-      ctx.fillText('GRIMM-01 // TERMINAL', 42, 42);
+      ctx.fillText(snakeActive ? `GRIMM-01 // SNAKE  SCORE: ${snakeScore}  (WASD/Arrows · Esc exit)` : 'GRIMM-01 // TERMINAL', 42, 42);
       ctx.fillStyle = '#4ade80';
-      ctx.fillText('ONLINE', 880, 42);
+      ctx.fillText(snakeActive ? 'PLAYING' : 'ONLINE', 1380, 42);
 
-      ctx.font = '600 28px monospace';
-      history.forEach((item, i) => {
-        const y = 132 + i * 64;
-        if (item.kind === 'cmd') ctx.fillStyle = '#ffd166';
-        else if (item.kind === 'ok') ctx.fillStyle = '#4ade80';
-        else if (item.kind === 'err') ctx.fillStyle = '#fb7185';
-        else ctx.fillStyle = '#ecfdf5';
-        ctx.fillText(item.text.slice(0, 44), 42, y);
-      });
+      if (snakeActive) {
+        const now = performance.now();
+        if (now - lastSnakeStep > 125) {
+          lastSnakeStep = now;
+          snakeDir = snakeNextDir;
+          const head: [number, number] = [snakeBody[0][0] + snakeDir[0], snakeBody[0][1] + snakeDir[1]];
+          const hitWall = head[0] < 0 || head[0] >= SNAKE_COLS || head[1] < 0 || head[1] >= SNAKE_ROWS;
+          const hitSelf = snakeBody.some((s) => s[0] === head[0] && s[1] === head[1]);
+          if (hitWall || hitSelf) {
+            stopSnake(`GAME OVER — SCORE: ${snakeScore}`);
+          } else {
+            snakeBody.unshift(head);
+            if (head[0] === snakeFood[0] && head[1] === snakeFood[1]) {
+              snakeScore += 10;
+              spawnSnakeFood();
+            } else {
+              snakeBody.pop();
+            }
+          }
+        }
+        const ox = 72, oy = 96, cw = 38, ch = 42;
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.35)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(ox - 4, oy - 4, SNAKE_COLS * cw + 8, SNAKE_ROWS * ch + 8);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(ox + snakeFood[0] * cw + 5, oy + snakeFood[1] * ch + 5, cw - 10, ch - 10);
+        snakeBody.forEach((seg, idx) => {
+          ctx.fillStyle = idx === 0 ? '#4ade80' : '#22c55e';
+          ctx.fillRect(ox + seg[0] * cw + 3, oy + seg[1] * ch + 3, cw - 6, ch - 6);
+        });
+      } else {
+        ctx.font = '600 24px monospace';
+        history.forEach((item, i) => {
+          const y = 110 + i * 38;
+          if (item.kind === 'cmd') ctx.fillStyle = '#ffd166';
+          else if (item.kind === 'ok') ctx.fillStyle = '#4ade80';
+          else if (item.kind === 'err') ctx.fillStyle = '#fb7185';
+          else ctx.fillStyle = '#ecfdf5';
+          ctx.fillText(item.text.slice(0, 66), 42, y);
+        });
 
-      const cursor = Math.floor(t * 2.4) % 2 === 0 ? '█' : ' ';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 30px monospace';
-      ctx.fillText(`$ ${typedBuffer}${cursor}`, 42, 696);
+        const cursor = Math.floor(t * 2.4) % 2 === 0 ? '█' : ' ';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 36px monospace';
+        ctx.fillText(`$ ${typedBuffer}${cursor}`, 42, 696);
+      }
 
-      const vig = ctx.createRadialGradient(512, 384, 300, 512, 384, 660);
+      const vig = ctx.createRadialGradient(768, 384, 300, 768, 384, 880);
       vig.addColorStop(0, 'rgba(0,0,0,0)');
       vig.addColorStop(1, 'rgba(0,0,0,0.42)');
       ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, 1024, 768);
+      ctx.fillRect(0, 0, 1536, 768);
 
       tex.needsUpdate = true;
     }
@@ -564,7 +824,22 @@ const {
     return {
       tex,
       draw,
+      isSnakeActive: () => snakeActive,
       handleKey: (key: string) => {
+        if (snakeActive) {
+          if (key === 'Escape' || key === 'q' || key === 'Q') {
+            stopSnake(`SNAKE EXITED — SCORE: ${snakeScore}`);
+          } else if ((key === 'ArrowUp' || key === 'w' || key === 'W') && snakeDir[1] !== 1) {
+            snakeNextDir = [0, -1];
+          } else if ((key === 'ArrowDown' || key === 's' || key === 'S') && snakeDir[1] !== -1) {
+            snakeNextDir = [0, 1];
+          } else if ((key === 'ArrowLeft' || key === 'a' || key === 'A') && snakeDir[0] !== 1) {
+            snakeNextDir = [-1, 0];
+          } else if ((key === 'ArrowRight' || key === 'd' || key === 'D') && snakeDir[0] !== -1) {
+            snakeNextDir = [1, 0];
+          }
+          return;
+        }
         if (key === 'Backspace') {
           typedBuffer = typedBuffer.slice(0, -1);
         } else if (key === 'Enter') {
@@ -600,6 +875,13 @@ const {
 
     const stage = document.querySelector<HTMLElement>('[data-crt-stage]');
     const canvas = document.getElementById('crt-canvas') as HTMLCanvasElement | null;
+    const flashbangEl = stage?.querySelector<HTMLElement>('.lamp-flashbang') ?? null;
+    const stickyComposer = stage?.querySelector<HTMLElement>('.sticky-composer') ?? null;
+    const stickyInput = stage?.querySelector<HTMLTextAreaElement>('.sticky-input') ?? null;
+    const stickySubmitBtn = stage?.querySelector<HTMLButtonElement>('.sticky-submit') ?? null;
+    const stickyCancelBtn = stage?.querySelector<HTMLButtonElement>('.sticky-cancel') ?? null;
+    const stickySwatches = Array.from(stage?.querySelectorAll<HTMLButtonElement>('.sticky-swatch') ?? []);
+    const focusBackBtn = stage?.querySelector<HTMLButtonElement>('.focus-back-btn') ?? null;
     if (!stage || !canvas) return;
 
     const posts: TermPost[] = JSON.parse(stage.dataset.termPosts || '[]');
@@ -622,6 +904,7 @@ const {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.VSMShadowMap;
@@ -634,9 +917,18 @@ const {
     // Wide studio view framing both the wall on the left and the CRT desk on the right
     const defaultCamPos = new THREE.Vector3(-0.15, 1.35, 9.8);
     const defaultLookAt = new THREE.Vector3(-0.15, 0.25, 0.0);
-    // Focused zoom onto the CRT workstation on the right (x: 2.55)
-    const focusedCamPos = new THREE.Vector3(2.55, 0.55, 5.1);
-    const focusedLookAt = new THREE.Vector3(2.55, 0.35, 0.4);
+    // Focused zoom onto the CRT workstation on the right (framing screen + right-side cheat sheet)
+    const focusedCamPos = new THREE.Vector3(3.18, 0.46, 5.60);
+    const focusedLookAt = new THREE.Vector3(3.18, 0.35, 0.35);
+    // Focused close-up over the open notebook on the desk
+    const focusedNotebookCamPos = new THREE.Vector3(-2.45, 0.15, 2.32);
+    const focusedNotebookLookAt = new THREE.Vector3(-2.65, -1.20, 0.92);
+    // Focused close-up on the wall board sticky notes
+    const focusedBoardCamPos = new THREE.Vector3(-1.68, 1.28, 0.78);
+    const focusedBoardLookAt = new THREE.Vector3(-1.68, 1.28, -2.06);
+    // Focused close-up on the terminal command cheat sheet clipped to the right bezel
+    const focusedCheatCamPos = new THREE.Vector3(4.98, 0.42, 2.45);
+    const focusedCheatLookAt = new THREE.Vector3(4.98, 0.39, 0.27);
 
     const currentLookAt = defaultLookAt.clone();
     camera.position.copy(defaultCamPos);
@@ -660,20 +952,41 @@ const {
     keyLight.shadow.bias = -0.00015;
     keyLight.shadow.normalBias = 0.025;
     scene.add(keyLight);
+    // Broad sources shape PBR highlights. The VSM key supplies soft shadows.
+    RectAreaLightUniformsLib.init();
+    const softbox = new THREE.RectAreaLight(0xffead6, 3.5, 6, 4);
+    softbox.position.set(-3,5,4);
+    softbox.lookAt(0,0,0);
+    scene.add(softbox);
+    const rimLight = new THREE.RectAreaLight(0xb8d9ff, 2.4, 4, 2);
+    rimLight.position.set(4,3,-1.3);
+    rimLight.lookAt(2,0,1);
+    scene.add(rimLight);
 
     const wallWarmLight = new THREE.PointLight(0xff8a5b, 2.8, 16);
     wallWarmLight.position.set(-2.8, 3.4, 2.5);
     scene.add(wallWarmLight);
 
-    const lampSpot = new THREE.PointLight(0xffb86c, 3.2, 6);
+    const lampSpot = new THREE.SpotLight(0xffd49a, 38, 14, 0.85, 0.62, 1.6);
+    lampSpot.castShadow=true;lampSpot.shadow.mapSize.set(512,512);lampSpot.shadow.normalBias=0.02;
     lampSpot.position.set(-6.17, 0.16, -0.2);
-    scene.add(lampSpot);
+    scene.add(lampSpot, lampSpot.target);
+    const lampFillLight = new THREE.PointLight(0xffd49a, 4.2, 4.5, 1.5);
+    lampFillLight.position.set(-5.82, 0.25, -0.15);
+    scene.add(lampFillLight);
 
     const screenGlow = new THREE.PointLight(0x4ade80, 1.4, 6);
     screenGlow.position.set(2.55, 0.4, 1.8);
     scene.add(screenGlow);
 
     let isFocusedScreen = false;
+    let isFocusedNotebook = false;
+    let isFocusedBoard = false;
+    let isFocusedCheatSheet = false;
+    let handleLampCommand: (arg: string) => { text: string; kind?: 'ok' | 'info' | 'err' } = () => ({
+      text: 'lamp controller initializing...',
+      kind: 'info',
+    });
 
     const display = createCRTDisplay(
       renderer.capabilities.getMaxAnisotropy(),
@@ -682,13 +995,23 @@ const {
       config,
       () => {
         isFocusedScreen = false;
-      }
+      },
+      (arg) => handleLampCommand(arg)
     );
 
     const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
 
     const wallBumpTex = createWallTexture();
-    const woodTex = createWoodTexture();
+    const textureLoader = new THREE.TextureLoader();
+    const woodTex = textureLoader.load('/textures/wood-color.jpg');
+    const woodNormal = textureLoader.load('/textures/wood-normal.jpg');
+    const woodRough = textureLoader.load('/textures/wood-rough.jpg');
+    for (const texture of [woodTex,woodNormal,woodRough]) {
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(3,1);
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    }
+    woodTex.colorSpace = THREE.SRGBColorSpace;
     const fbmTex = createFbmNoiseTexture(3, 3);
 
     const wallMat = new THREE.MeshStandardMaterial({
@@ -699,24 +1022,27 @@ const {
       roughness: 0.9,
       metalness: 0.02,
     });
-    const deskSurfaceMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+    const deskSurfaceMat = new THREE.MeshPhysicalMaterial({
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.38,
+      color: 0xb8afa3,
       map: woodTex,
-      bumpMap: woodTex,
-      bumpScale: 0.003,
+      normalMap: woodNormal,
+      normalScale: new THREE.Vector2(0.13,0.13),
+      roughnessMap: woodRough,
 
-      roughness: 0.78,
+      roughness: 1,
       metalness: 0,
     });
     const creamChassis = new THREE.MeshStandardMaterial({
-      color: 0xd9d4c7,
+      color: 0xd8ccb0,
       bumpMap: fbmTex,
       bumpScale: 0.0015,
       metalness: 0,
       roughness: 0.46,
     });
     const creamDarker = new THREE.MeshStandardMaterial({
-      color: 0xbcb6a8,
+      color: 0xb6a98d,
       bumpMap: fbmTex,
       bumpScale: 0.002,
       metalness: 0,
@@ -746,8 +1072,12 @@ const {
       metalness: 0.25,
       roughness: 0.28,
     });
-    const screenMat = new THREE.MeshBasicMaterial({
+    const screenMat = new THREE.MeshStandardMaterial({
       map: display.tex,
+      emissive: 0xffffff,
+      emissiveMap: display.tex,
+      emissiveIntensity: 0.75,
+      roughness: 0.32,
     });
     const glassOverlayMat = new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
@@ -785,6 +1115,29 @@ const {
     fullDesk.position.set(0, -1.39, 0.2);
     fullDesk.receiveShadow = true;
     room.add(fullDesk);
+    const deskReflection = new Reflector(new THREE.PlaneGeometry(27.8,5.0), {
+      textureWidth: 768, textureHeight: 384, color: 0x8b8175, clipBias: 0.003, multisample: 0,
+    });
+    deskReflection.rotation.x = -Math.PI/2;
+    deskReflection.position.set(0,-1.268,0.2);
+    const reflectionMaterial = deskReflection.material as THREE.ShaderMaterial;
+    reflectionMaterial.transparent = true;
+    reflectionMaterial.depthWrite = false;
+    reflectionMaterial.vertexShader = reflectionMaterial.vertexShader
+      .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 reflectionView; varying vec3 reflectionNormal;')
+      .replace('vUv = textureMatrix', 'reflectionNormal = normalize(normalMatrix * normal); reflectionView = -(modelViewMatrix * vec4(position,1.0)).xyz; vUv = textureMatrix');
+    reflectionMaterial.fragmentShader = reflectionMaterial.fragmentShader
+      .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec3 reflectionView; varying vec3 reflectionNormal;')
+      .replace('vec4 base = texture2DProj( tDiffuse, vUv );', `vec2 uv = vUv.xy/vUv.w;
+        vec4 base = texture2D(tDiffuse,uv)*0.4;
+        base += texture2D(tDiffuse,uv+vec2(0.002,0.003))*0.15;
+        base += texture2D(tDiffuse,uv-vec2(0.002,0.003))*0.15;
+        base += texture2D(tDiffuse,uv+vec2(-0.002,0.003))*0.15;
+        base += texture2D(tDiffuse,uv+vec2(0.002,-0.003))*0.15;`)
+      .replace('#include <tonemapping_fragment>', `gl_FragColor.a = 0.07 + 0.12 * pow(1.0-abs(dot(normalize(reflectionView),normalize(reflectionNormal))),5.0);
+        #include <tonemapping_fragment>`);
+    deskReflection.raycast = () => {};
+    room.add(deskReflection);
 
     // Wall Shelf above the desk on the right-center
     const shelf = shadow(new THREE.Mesh(roundedBox(3.4, 0.1, 0.65), deskSurfaceMat));
@@ -822,6 +1175,84 @@ const {
       metalness: 0.05,
     });
     const boardFace = shadow(new THREE.Mesh(roundedBox(BOARD_W, BOARD_H, 0.08), boardFaceMat));
+    const boardCanvas=document.createElement('canvas');
+    boardCanvas.width=1600;boardCanvas.height=1000;
+    const boardInk=boardCanvas.getContext('2d')!;
+    const boardTexture=new THREE.CanvasTexture(boardCanvas);
+    boardTexture.colorSpace=THREE.SRGBColorSpace;
+    boardTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    boardFaceMat.map=boardTexture;
+    function drawBoardArtwork(){
+      const overlay=document.getElementById('wall-board-overlay');
+      if(!overlay) return;
+      const day=isLight();
+      boardInk.fillStyle=day?'#f4f0e6':'#15191a';
+      boardInk.fillRect(0,0,1600,1000);
+      if (day) {
+        boardInk.fillStyle = 'rgba(20, 22, 26, 0.045)';
+        for (let gy = 48; gy < 960; gy += 36) {
+          for (let gx = 48; gx < 1560; gx += 36) {
+            boardInk.fillRect(gx, gy, 2, 2);
+          }
+        }
+      }
+      const title=overlay.querySelector('h1'),bio=overlay.querySelector('p');
+      function inkLine(text:string,x:number,y:number) {
+        boardInk.save();
+        boardInk.translate(x,y);
+        boardInk.rotate(Math.sin(y*0.037)*0.005);
+        boardInk.globalAlpha=0.92;
+        boardInk.fillText(text,0,0);
+        boardInk.restore();
+      }
+      function lines(text:string,x:number,y:number,width:number,lineHeight:number){
+        let line='';
+        for(const word of text.trim().split(/\s+/)){
+          const candidate=line?line+' '+word:word;
+          if(line && boardInk.measureText(candidate).width>width){inkLine(line,x,y);y+=lineHeight;line=word;}else line=candidate;
+        }
+        inkLine(line,x,y);
+        return y+lineHeight;
+      }
+      boardInk.textBaseline='top';
+      boardInk.fillStyle=day?'#14161a':'#dedcd2';
+      boardInk.font='500 84px "Board Handwriting", cursive';
+      const titleLines=Array.from(title?.querySelectorAll('.rise')||[]).map(line=>(line.textContent||'').trim());
+      titleLines.forEach((line,index)=>inkLine(line,100,85+index*84));
+      const y=85+titleLines.length*84;
+      boardInk.fillStyle=day?'#444946':'#a6aba6';
+      boardInk.font='500 36px "Board Handwriting", cursive';
+      const buttonsY=lines(bio?.textContent||'',100,y+44,1050,46)+48;
+      let buttonX=100;
+      boardInk.font='500 34px "Board Handwriting", cursive';
+      overlay.querySelectorAll<HTMLAnchorElement>('.board-actions a').forEach((link,index)=>{
+        const label=(link.textContent||'').trim().replace(/\s+/g,' ');
+        const width=boardInk.measureText(label).width+80;
+        const height=76;
+        const active=link.matches(':hover,:focus-visible');
+        boardInk.beginPath();
+        boardInk.moveTo(buttonX+5,buttonsY+height-5);
+        boardInk.bezierCurveTo(buttonX+width*0.3,buttonsY+height-2,buttonX+width*0.7,buttonsY+height-9,buttonX+width-4,buttonsY+height-4);
+        boardInk.strokeStyle=active?'#d4a940':(day?'#62695c':'#aeb4a3');
+        boardInk.lineWidth=active?3:2;
+        boardInk.stroke();
+        boardInk.fillStyle=day?'#30372e':'#d2d6c9';
+        inkLine(label,buttonX+40,buttonsY+18);
+        link.style.setProperty('--board-button-x',buttonX/16+'%');
+        link.style.setProperty('--board-button-y',buttonsY/10+'%');
+        link.style.setProperty('--board-button-w',width/16+'%');
+        link.style.setProperty('--board-button-h',height/10+'%');
+        buttonX+=width+28;
+      });
+      overlay.dataset.surfaceText='true';
+      boardTexture.needsUpdate=true;
+      boardFaceMat.color.setHex(0xffffff);
+    }
+    drawBoardArtwork();
+    document.fonts.load('500 84px "Board Handwriting"').then(()=>drawBoardArtwork());
+    const boardLinks=Array.from(document.querySelectorAll<HTMLAnchorElement>('#wall-board-overlay .board-actions a'));
+    const boardLinkEvents=['pointerenter','pointerleave','focus','blur'] as const;
+    boardLinks.forEach(link=>boardLinkEvents.forEach(event=>link.addEventListener(event,drawBoardArtwork)));
     boardGroup.add(boardFace);
 
     // 3D Frame Rails
@@ -883,12 +1314,12 @@ const {
     const monitor = new THREE.Group();
     deskRoot.add(monitor);
 
-    const outerBezel = shadow(new THREE.Mesh(roundedBox(2.85, 2.28, 0.42), creamChassis));
-    outerBezel.position.set(0, 0.36, 0.25);
+    const outerBezel = shadow(new THREE.Mesh(roundedBox(2.85, 2.68, 0.42), creamChassis));
+    outerBezel.position.set(0, 0.18, 0.25);
     monitor.add(outerBezel);
 
     const innerLip = shadow(new THREE.Mesh(roundedBox(2.44, 1.88, 0.14), creamDarker));
-    innerLip.position.set(0, 0.4, 0.42);
+    innerLip.position.set(0, 0.4, 0.455);
     monitor.add(innerLip);
 
     const screenMask = new THREE.Mesh(roundedBox(2.26, 1.7, 0.06), darkMetal);
@@ -896,20 +1327,24 @@ const {
     monitor.add(screenMask);
 
     const screenMesh = new THREE.Mesh(curvedScreen(2.12, 1.56), screenMat);
-    screenMesh.position.set(0, 0.4, 0.505);
+    screenMesh.position.set(0, 0.4, 0.55);
     monitor.add(screenMesh);
 
     const glassLayer = new THREE.Mesh(curvedScreen(2.12, 1.56), glassOverlayMat);
-    glassLayer.position.set(0, 0.4, 0.508);
+    glassLayer.position.set(0, 0.4, 0.553);
     monitor.add(glassLayer);
 
-    const rearMid = shadow(new THREE.Mesh(roundedBox(2.42, 1.92, 0.85), creamChassis));
-    rearMid.position.set(0, 0.36, -0.35);
+    const caseGeometry = roundedBox(2.80, 2.62, 1.72);
+    const caseVertices = caseGeometry.attributes.position;
+    for (let i=0; i<caseVertices.count; i++) {
+      const z = caseVertices.getZ(i);
+      const back = 1 - (z / 1.72 + 0.5);
+      caseVertices.setX(i, caseVertices.getX(i) * (1 - 0.12 * back));
+      caseVertices.setY(i, caseVertices.getY(i) * (1 - 0.10 * back));
+    }
+    const rearMid = shadow(new THREE.Mesh(caseGeometry, creamChassis));
+    rearMid.position.set(0, 0.18, -0.73);
     monitor.add(rearMid);
-
-    const rearTail = shadow(new THREE.Mesh(roundedBox(1.55, 1.25, 0.65), creamDarker));
-    rearTail.position.set(0, 0.32, -1.02);
-    monitor.add(rearTail);
 
     const ventGeo = roundedBox(0.05, 0.04, 0.68);
     for (let v = 0; v < 7; v++) {
@@ -976,6 +1411,29 @@ const {
     ejectBtn.position.set(1.9, -1.08, 0.81);
     deskRoot.add(ejectBtn);
 
+    // Compact all-in-one case with a deep rear enclosure and integrated disk slot.
+    monitor.scale.set(0.80, 1.06, 1);
+    monitor.position.y = 0.07;
+    [knob1, knob2, powerBtn, badge, ledPwr, ledHdd, swivelNeck, swivelBase].forEach((part) => { part.visible = false; });
+    const chin = shadow(new THREE.Mesh(roundedBox(2.82, 0.48, 1.7), creamChassis));
+    chin.position.set(0,-0.96,-0.36);
+    chin.visible = false;
+    const foot = shadow(new THREE.Mesh(roundedBox(2.5,0.12,1.48), creamDarker));
+    foot.position.set(0,-1.20,-0.38);
+    monitor.add(foot);
+    const slotRecess = new THREE.Mesh(roundedBox(0.88,0.105,0.04), creamDarker);
+    slotRecess.position.set(0.65,-0.96,0.505); monitor.add(slotRecess);
+    const floppySlot = new THREE.Mesh(roundedBox(0.74,0.035,0.035), darkMetal);
+    floppySlot.position.set(0.65,-0.95,0.532); monitor.add(floppySlot);
+    const eject = new THREE.Mesh(roundedBox(0.13,0.07,0.04), creamDarker);
+    eject.position.set(0.98,-1.055,0.515); monitor.add(eject);
+    const badgeColors = [0x63a94d,0xf2cf36,0xf18b30,0xd94c40,0x925ba2,0x4796c6];
+    badgeColors.forEach((color,i) => {
+      const stripe = new THREE.Mesh(roundedBox(0.19,0.025,0.015),new THREE.MeshStandardMaterial({color,roughness:0.5}));
+      stripe.position.set(-1.02,-0.91-i*0.025,0.515); monitor.add(stripe);
+    });
+    driveBox.visible = driveSlot.visible = ejectBtn.visible = false;
+
     // Coffee Mug
     const mug = shadow(new THREE.Mesh(new THREE.LatheGeometry([
       new THREE.Vector2(0, -0.17), new THREE.Vector2(0.13, -0.17),
@@ -998,19 +1456,1549 @@ const {
     const lampGroup = new THREE.Group();
     lampGroup.position.set(-5.65, -0.06, 0.05);
     room.add(lampGroup);
-    const lampBase = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.06, 22), darkMetal));
-    lampBase.position.set(-0.78, -1.18, -0.25);
-    lampGroup.add(lampBase);
+    const yellowEnamel = new THREE.MeshPhysicalMaterial({color:0xf5ae08,roughness:0.25,metalness:0.15,clearcoat:0.65,clearcoatRoughness:0.2});
+    const lampSteel = new THREE.MeshStandardMaterial({color:0x171a19,roughness:0.35,metalness:0.75});
+    const lampBase = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.09,64),yellowEnamel));
+    lampBase.position.set(-0.52,-1.165,-0.25);lampGroup.add(lampBase);
 
-    const lampStem = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.45, 12), darkMetal));
-    lampStem.position.set(-0.78, -0.46, -0.25);
-    lampStem.rotation.z = -0.16;
-    lampGroup.add(lampStem);
+    // Matte-black inclined Lighting Controller console on the front edge of the desk
+    const ctrlPos = new THREE.Vector3(0.92, -1.21, 1.46);
+    const ctrlContact = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.04, 0.62),
+      new THREE.MeshBasicMaterial({color:0x040507,transparent:true,opacity:0.42,depthWrite:false})
+    );
+    ctrlContact.rotation.set(-Math.PI/2, 0, 0.16);
+    ctrlContact.position.set(ctrlPos.x, -1.208, ctrlPos.z);
+    lampGroup.add(ctrlContact);
 
-    const lampHead = shadow(new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.34, 22), accentMat));
-    lampHead.position.set(-0.52, 0.22, -0.25);
-    lampHead.rotation.z = -0.7;
-    lampGroup.add(lampHead);
+    const lampCtrlGroup = new THREE.Group();
+    lampCtrlGroup.position.copy(ctrlPos);
+    lampCtrlGroup.rotation.y = 0.16;
+    lampGroup.add(lampCtrlGroup);
+
+    const ctrlW = 0.90, ctrlD = 0.50, ctrlHFront = 0.055, ctrlHBack = 0.22;
+    const ctrlSlope = Math.atan2(ctrlHBack - ctrlHFront, ctrlD);
+    const wedgeShape = new THREE.Shape();
+    wedgeShape.moveTo(-ctrlD / 2, 0);
+    wedgeShape.lineTo(ctrlD / 2, 0);
+    wedgeShape.lineTo(ctrlD / 2, ctrlHFront);
+    wedgeShape.lineTo(-ctrlD / 2, ctrlHBack);
+    wedgeShape.closePath();
+    const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, {
+      depth: ctrlW,
+      bevelEnabled: true,
+      bevelThickness: 0.016,
+      bevelSize: 0.016,
+      bevelSegments: 4,
+    });
+    wedgeGeo.rotateY(-Math.PI / 2);
+    wedgeGeo.translate(ctrlW / 2, 0.016, 0);
+    const ctrlBodyMat = new THREE.MeshStandardMaterial({color:0x202226,roughness:0.44,metalness:0.24});
+    const ctrlBody = shadow(new THREE.Mesh(wedgeGeo, ctrlBodyMat));
+    lampCtrlGroup.add(ctrlBody);
+
+    // Inclined top faceplate & controls
+    const ctrlDeck = new THREE.Group();
+    ctrlDeck.position.set(0, (ctrlHFront + ctrlHBack) / 2 + 0.032, 0);
+    ctrlDeck.rotation.x = ctrlSlope;
+    lampCtrlGroup.add(ctrlDeck);
+
+    const deckCanvas = document.createElement('canvas');
+    deckCanvas.width = 512; deckCanvas.height = 256;
+    const deckCtx = deckCanvas.getContext('2d')!;
+    deckCtx.clearRect(0, 0, 512, 256);
+    deckCtx.fillStyle = 'rgba(240, 242, 245, 0.92)';
+    deckCtx.font = '500 22px system-ui, -apple-system, sans-serif';
+    deckCtx.textAlign = 'center';
+    deckCtx.textBaseline = 'middle';
+    deckCtx.fillText('color temperature', 256, 214);
+    deckCtx.fillText('intensity', 416, 214);
+    const deckTex = new THREE.CanvasTexture(deckCanvas);
+    deckTex.colorSpace = THREE.SRGBColorSpace;
+    deckTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const deckLabels = new THREE.Mesh(
+      new THREE.PlaneGeometry(ctrlW * 0.94, ctrlD * 0.9),
+      new THREE.MeshStandardMaterial({
+        map: deckTex,
+        emissiveMap: deckTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.75,
+        transparent: true,
+        roughness: 0.5,
+        depthWrite: false,
+      })
+    );
+    deckLabels.rotation.x = -Math.PI / 2;
+    deckLabels.position.y = 0.002;
+    ctrlDeck.add(deckLabels);
+
+    // 1. Power button (left)
+    const pwrCanvas = document.createElement('canvas');
+    pwrCanvas.width = 128; pwrCanvas.height = 128;
+    const pwrCtx = pwrCanvas.getContext('2d')!;
+    const pwrTex = new THREE.CanvasTexture(pwrCanvas);
+    pwrTex.colorSpace = THREE.SRGBColorSpace;
+    const pwrCapMat = new THREE.MeshStandardMaterial({
+      map: pwrTex,
+      emissiveMap: pwrTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.9,
+      roughness: 0.38,
+      metalness: 0.15,
+    });
+    const ctrlPowerBtn = shadow(new THREE.Mesh(roundedBox(0.16, 0.026, 0.16), [
+      ctrlBodyMat, ctrlBodyMat, pwrCapMat, ctrlBodyMat, ctrlBodyMat, ctrlBodyMat,
+    ]));
+    const pwrRestY = 0.013;
+    ctrlPowerBtn.position.set(-0.28, pwrRestY, -0.02);
+    ctrlDeck.add(ctrlPowerBtn);
+
+    // Helper for knurled rotary knobs
+    const knurlSideMat = new THREE.MeshStandardMaterial({color:0x4a4e56,roughness:0.32,metalness:0.85});
+    const knobCapMat = new THREE.MeshStandardMaterial({color:0x191b1f,roughness:0.36,metalness:0.3});
+    function makeRotaryKnob(x: number, indicatorHex: number) {
+      const g = new THREE.Group();
+      g.position.set(x, 0.036, -0.02);
+      const cyl = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.094, 0.068, 40), [
+        knurlSideMat, knobCapMat, knobCapMat,
+      ]));
+      const indMat = new THREE.MeshStandardMaterial({
+        color: indicatorHex,
+        emissive: indicatorHex,
+        emissiveIntensity: 1.1,
+        roughness: 0.25,
+      });
+      const ind = new THREE.Mesh(roundedBox(0.013, 0.008, 0.058), indMat);
+      ind.position.set(0, 0.036, -0.044);
+      g.add(cyl, ind);
+      ctrlDeck.add(g);
+      return { group: g, cyl, ind };
+    }
+    const tempKnob = makeRotaryKnob(0.0, 0xff9d3b);
+    const dimKnob = makeRotaryKnob(0.28, 0xf3f4f6);
+    const lowerArm=new THREE.Group(),upperArm=new THREE.Group();
+    const armBars: THREE.Mesh[][]=[[],[]];
+    const armPivots: THREE.Object3D[][]=[];
+    const lampSprings: THREE.Object3D[]=[];
+    function lampBar(a:THREE.Vector3,b:THREE.Vector3,width=0.035){
+      const bar=shadow(new THREE.Mesh(roundedBox(width,a.distanceTo(b),0.035),lampSteel));
+      bar.position.copy(a).add(b).multiplyScalar(0.5);
+      bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());
+      lampGroup.add(bar); return bar;
+    }
+    const joints=[new THREE.Vector3(-0.52,-1.08,-0.25),new THREE.Vector3(-1.04,-0.18,-0.25),new THREE.Vector3(-0.33,0.69,-0.25)];
+    for(let i=0;i<2;i++) for(const offset of [-0.045,0.045]){
+      const delta=new THREE.Vector3(offset,0,0);
+      armBars[i].push(lampBar(joints[i].clone().add(delta),joints[i+1].clone().add(delta)));
+    }
+    for(const joint of joints){
+      const pivot=shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.065,0.13,32),lampSteel));
+      pivot.rotation.x=Math.PI/2;pivot.position.copy(joint);lampGroup.add(pivot);
+      const bolt=new THREE.Mesh(new THREE.CylinderGeometry(0.021,0.021,0.14,16),aluminumFallback());
+      bolt.rotation.x=Math.PI/2;bolt.position.copy(joint);lampGroup.add(bolt);
+      armPivots.push([pivot,bolt]);
+    }
+    for(const offset of [-0.07,0.07]){
+      const start=joints[0].clone().lerp(joints[1],0.15);
+      const end=joints[0].clone().lerp(joints[1],0.50);
+      start.z+=offset;end.z+=offset;
+      const axis=end.clone().sub(start).normalize();
+      const u=new THREE.Vector3(0,0,1),v=new THREE.Vector3().crossVectors(axis,u).normalize();
+      const points=Array.from({length:145},(_,i)=>{
+        const t=i/144,a=t*Math.PI*24;
+        return start.clone().lerp(end,t).addScaledVector(u,Math.cos(a)*0.024).addScaledVector(v,Math.sin(a)*0.024);
+      });
+      const spring=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),144,0.006,6,false),lampSteel);
+      lampGroup.add(spring);lampSprings.push(spring);
+    }
+    const cordPoints=joints.map(p=>p.clone().add(new THREE.Vector3(-0.08,0,-0.09)));
+    cordPoints.push(joints[2].clone().add(new THREE.Vector3(-0.03,0.02,-0.04)));
+    const lampCord=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPoints),40,0.012,8,false),lampSteel);
+    lampGroup.add(lampCord);
+    function aluminumFallback(){return new THREE.MeshStandardMaterial({color:0x9b9c98,metalness:0.9,roughness:0.3});}
+    const lampHead=new THREE.Group();lampHead.position.set(0.028,0.434,-0.25);lampHead.rotation.z=0.95;lampGroup.add(lampHead);
+    const profile=[new THREE.Vector2(0.29,-0.16),new THREE.Vector2(0.29,-0.12),new THREE.Vector2(0.25,0.02),new THREE.Vector2(0.15,0.14),new THREE.Vector2(0.13,0.18),new THREE.Vector2(0.13,0.36),new THREE.Vector2(0.10,0.42),new THREE.Vector2(0,0.44)];
+    const shade=shadow(new THREE.Mesh(new THREE.LatheGeometry(profile,64),yellowEnamel));lampHead.add(shade);
+    const lining=new THREE.Mesh(new THREE.ConeGeometry(0.275,0.31,64,1,true),new THREE.MeshStandardMaterial({color:0xf2ead5,roughness:0.4,side:THREE.BackSide}));
+    lining.position.y=-0.005;lampHead.add(lining);
+    const bulbMat = new THREE.MeshStandardMaterial({color:0xfff0cb,emissive:0xffcf80,emissiveIntensity:2});
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.065,24,16),bulbMat);
+    bulb.position.y=-0.08;lampHead.add(bulb);
+    lampGroup.updateMatrixWorld(true);
+    lampSpot.position.copy(bulb.getWorldPosition(new THREE.Vector3()));
+      lampSpot.target.position.copy(lampHead.localToWorld(new THREE.Vector3(0,-2,0)));
+    lowerArm.position.copy(joints[0]);upperArm.position.copy(joints[1]);
+    lampGroup.add(lowerArm,upperArm);lampGroup.updateMatrixWorld(true);
+    armBars[0].forEach(o=>lowerArm.attach(o));
+    armBars[1].forEach(o=>upperArm.attach(o));
+    armPivots[1].forEach(o=>lowerArm.attach(o));
+    armPivots[2].forEach(o=>upperArm.attach(o));
+    lampSprings.forEach(o=>lowerArm.attach(o));
+    const headPivot=new THREE.Group();headPivot.position.copy(joints[2]);
+    lampGroup.add(headPivot);lampGroup.updateMatrixWorld(true);
+    const headCollar = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.11, 24), lampSteel));
+    headCollar.position.copy(joints[2]);
+    headCollar.rotation.z = 0.95;
+    lampGroup.add(headCollar);
+    headPivot.attach(headCollar);
+    headPivot.attach(lampHead);upperArm.attach(headPivot);lowerArm.attach(upperArm);
+    const controls=[lowerArm,upperArm,headPivot,lowerArm];
+    lampBase.userData.lampJoint=3;
+    ctrlBaseHover: {
+      ctrlBody.userData.ctrlHover = true;
+      deckLabels.userData.ctrlHover = true;
+    }
+    ctrlPowerBtn.userData.ctrlAction='power';
+    tempKnob.cyl.userData.ctrlAction='temp';
+    tempKnob.ind.userData.ctrlAction='temp';
+    dimKnob.cyl.userData.ctrlAction='dim';
+    dimKnob.ind.userData.ctrlAction='dim';
+    armBars.forEach((bars,i)=>bars.forEach(o=>o.userData.lampJoint=i));
+    armPivots.forEach((parts,i)=>parts.forEach(o=>o.userData.lampJoint=Math.min(i,2)));
+    headCollar.userData.lampJoint=2;
+    shade.userData.lampJoint=2;
+    lining.userData.lampJoint=2;
+    bulb.userData.lampJoint=2;
+    const lampRay=new THREE.Raycaster();
+    const lampPlane=new THREE.Plane();
+    const lampPoint=new THREE.Vector3();
+    let lampDrag: {pointer:number,index:number,angle:number,rotation:number,yaw:number,x:number,y:number,moved:boolean}|null=null;
+
+    // Interactive lamp state: power/dimmer, color temperature, aim presets, hover nod & bounce
+    type LampMode = 'warm' | 'cool' | 'amber';
+    type LampAimPreset = 'desk' | 'board' | 'center' | 'notebook';
+    const LAMP_MODES: Record<LampMode, { spot: number; emissive: number; bulb: number; fog: number; label: string }> = {
+      warm:  { spot: 0xffd49a, emissive: 0xffcf80, bulb: 0xfff0cb, fog: 0xffad5c, label: 'warm tungsten' },
+      cool:  { spot: 0xe8f1ff, emissive: 0xdbeafe, bulb: 0xf8fafc, fog: 0xbfd8ff, label: 'cool daylight' },
+      amber: { spot: 0xff7b3a, emissive: 0xff6b2b, bulb: 0xffb088, fog: 0xff6a28, label: 'amber lab' },
+    };
+    const LAMP_PRESETS: Record<LampAimPreset, { ly: number; lz: number; uz: number; hz: number; hy: number }> = {
+      desk:     { ly: 0,     lz: 0,     uz: 0,    hz: 0,    hy: 0 },
+      board:    { ly: 0.45,  lz: -0.25, uz: 0.35, hz: 0.65, hy: 0.55 },
+      center:   { ly: 0.28,  lz: -0.15, uz: 0.20, hz: 0.15, hy: 0.35 },
+      notebook: { ly: -0.26, lz: -0.18, uz: 0.24, hz: 0.22, hy: -0.18 },
+    };
+    const AIM_ORDER: LampAimPreset[] = ['desk', 'board', 'center', 'notebook'];
+    const MODE_ORDER: LampMode[] = ['warm', 'cool', 'amber'];
+
+    let lampPowerTarget = 1;
+    let lampPowerCurrent = 1;
+    let lampMode: LampMode = 'warm';
+    let lampPresetIdx = 0;
+    let lampAutoAim = false;
+    let lampAimTarget = { ...LAMP_PRESETS.desk };
+    let lampHovered = false;
+    let nodTargetX = 0;
+    let nodTargetY = 0;
+    let nodCurrentX = 0;
+    let nodCurrentY = 0;
+    let lampBounce = 0;
+    let lampBounceVel = 0;
+    let lampClickTimer: number | null = null;
+    const headScreenPos = new THREE.Vector3();
+    const bulbWorldPos = new THREE.Vector3();
+    const beamDir = new THREE.Vector3();
+    const toCamDir = new THREE.Vector3();
+    let glareCurrent = 0;
+    let pwrBtnPress = 0;
+    let knobDrag: { pointer: number; action: 'temp' | 'dim'; startX: number; startVal: number; moved: boolean } | null = null;
+    let headBaseRotZ = 0;
+    let headBaseRotY = 0;
+
+    function drawPuckFace() {
+      pwrCtx.fillStyle = '#191b1f';
+      pwrCtx.fillRect(0, 0, 128, 128);
+      const isOn = lampPowerTarget > 0.01;
+      pwrCtx.strokeStyle = isOn ? '#ffffff' : 'rgba(255,255,255,0.45)';
+      pwrCtx.lineWidth = 8;
+      pwrCtx.lineCap = 'round';
+      pwrCtx.beginPath();
+      pwrCtx.arc(64, 66, 26, -Math.PI * 0.28, Math.PI * 1.28);
+      pwrCtx.stroke();
+      pwrCtx.beginPath();
+      pwrCtx.moveTo(64, 34);
+      pwrCtx.lineTo(64, 60);
+      pwrCtx.stroke();
+      pwrTex.needsUpdate = true;
+    }
+    drawPuckFace();
+    const targetSpotColor = new THREE.Color(LAMP_MODES.warm.spot);
+    const targetEmissiveColor = new THREE.Color(LAMP_MODES.warm.emissive);
+    const targetBulbColor = new THREE.Color(LAMP_MODES.warm.bulb);
+    const targetFogColor = new THREE.Color(LAMP_MODES.warm.fog);
+
+    function syncLampCordAndSpot(rebuildCord = true) {
+      lampGroup.updateMatrixWorld(true);
+      lampSpot.position.copy(bulb.getWorldPosition(new THREE.Vector3()));
+      lampSpot.target.position.copy(lampHead.localToWorld(new THREE.Vector3(0, -2, 0)));
+      lampFillLight.position.copy(lampHead.localToWorld(new THREE.Vector3(0, -0.35, 0)));
+      if (rebuildCord) {
+        const wire = [lowerArm, upperArm, headPivot].map((o) =>
+          lampGroup.worldToLocal(o.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.06, 0, -0.09))
+        );
+        lampCord.geometry.dispose();
+        lampCord.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire), 32, 0.012, 8, false);
+      }
+      renderer.shadowMap.needsUpdate = true;
+    }
+
+    function setLampMode(mode: LampMode) {
+      lampMode = mode;
+      const spec = LAMP_MODES[mode];
+      targetSpotColor.setHex(spec.spot);
+      targetEmissiveColor.setHex(spec.emissive);
+      targetBulbColor.setHex(spec.bulb);
+      targetFogColor.setHex(spec.fog);
+      if (lampPowerTarget === 0) lampPowerTarget = 1;
+      lampBounceVel = 2.2;
+      drawPuckFace();
+    }
+
+    function setLampAim(preset: LampAimPreset) {
+      lampPresetIdx = AIM_ORDER.indexOf(preset);
+      lampAimTarget = { ...LAMP_PRESETS[preset] };
+      lampAutoAim = true;
+      lampBounceVel = 2.4;
+      drawPuckFace();
+    }
+
+    handleLampCommand = (arg: string) => {
+      if (!arg || arg === 'status') {
+        const powerLabel = lampPowerTarget === 0 ? 'off' : lampPowerTarget < 0.7 ? 'dim' : 'on';
+        return { text: `lamp: ${powerLabel} | ${lampMode} | aim=${AIM_ORDER[lampPresetIdx]}`, kind: 'info' };
+      }
+      if (arg === 'on') { lampPowerTarget = 1; lampBounceVel = 2.0; drawPuckFace(); return { text: 'lamp -> on (100%)', kind: 'ok' }; }
+      if (arg === 'off') { lampPowerTarget = 0; drawPuckFace(); return { text: 'lamp -> off', kind: 'ok' }; }
+      if (arg === 'dim') { lampPowerTarget = 0.4; drawPuckFace(); return { text: 'lamp -> dim (40%)', kind: 'ok' }; }
+      if (arg === 'warm' || arg === 'cool' || arg === 'amber') {
+        setLampMode(arg);
+        return { text: `lamp -> ${LAMP_MODES[arg].label}`, kind: 'ok' };
+      }
+      if (arg.startsWith('aim ')) {
+        const target = arg.slice(4).trim() as LampAimPreset;
+        if (target in LAMP_PRESETS) {
+          setLampAim(target);
+          return { text: `lamp aimed -> ${target}`, kind: 'ok' };
+        }
+        return { text: 'usage: lamp aim <desk|board|center|notebook>', kind: 'err' };
+      }
+      return { text: 'lamp: on|off|dim|warm|cool|amber|aim <desk|board|center|notebook>', kind: 'err' };
+    };
+
+    function lampPointer(e:PointerEvent){
+      const rect=canvas!.getBoundingClientRect();
+      lampRay.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
+    }
+    function beginLampDrag(e:PointerEvent){
+      if(e.button!==0) return;
+      lampPointer(e);
+      const hits = lampRay.intersectObject(lampGroup, true);
+      const ctrlHit = hits.find((h) => h.object.userData.ctrlAction);
+      if (ctrlHit) {
+        const action = ctrlHit.object.userData.ctrlAction as 'power' | 'temp' | 'dim';
+        if (action === 'power') {
+          pwrBtnPress = -0.008;
+          lampPowerTarget = lampPowerTarget > 0 ? 0 : 1;
+          lampBounceVel = 2.0;
+          drawPuckFace();
+        } else {
+          const startVal = action === 'dim' ? lampPowerTarget : MODE_ORDER.indexOf(lampMode);
+          knobDrag = { pointer: e.pointerId, action, startX: e.clientX, startVal, moved: false };
+          canvas!.setPointerCapture(e.pointerId);
+          canvas!.style.cursor = 'ew-resize';
+        }
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      const hit=hits.find(h=>h.object.userData.lampJoint!==undefined);
+      if(!hit) return;
+      lampAutoAim = false;
+      const index=hit.object.userData.lampJoint,control=controls[index];
+      const normal=new THREE.Vector3(0,0,1).transformDirection(control.parent!.matrixWorld);
+      lampPlane.setFromNormalAndCoplanarPoint(normal,control.getWorldPosition(new THREE.Vector3()));
+      if(!lampRay.ray.intersectPlane(lampPlane,lampPoint)) return;
+      const point=control.parent!.worldToLocal(lampPoint.clone()).sub(control.position);
+      lampDrag={pointer:e.pointerId,index,angle:Math.atan2(point.y,point.x),rotation:index===2?headBaseRotZ:control.rotation.z,yaw:index===2?headBaseRotY:control.rotation.y,x:e.clientX,y:e.clientY,moved:false};
+      canvas!.setPointerCapture(e.pointerId);canvas!.style.cursor='grabbing';e.stopImmediatePropagation();e.preventDefault();
+    }
+    function moveLampDrag(e:PointerEvent){
+      if (knobDrag && e.pointerId === knobDrag.pointer) {
+        const dx = e.clientX - knobDrag.startX;
+        if (!knobDrag.moved && Math.abs(dx) > 4) knobDrag.moved = true;
+        if (knobDrag.moved) {
+          if (knobDrag.action === 'dim') {
+            lampPowerTarget = THREE.MathUtils.clamp(knobDrag.startVal + dx * 0.008, 0, 1);
+            drawPuckFace();
+          } else {
+            const idx = THREE.MathUtils.clamp(Math.round(knobDrag.startVal + dx * 0.02), 0, MODE_ORDER.length - 1);
+            if (MODE_ORDER[idx] !== lampMode) setLampMode(MODE_ORDER[idx]);
+          }
+        }
+        e.stopImmediatePropagation();
+        return;
+      }
+      if(!lampDrag || e.pointerId!==lampDrag.pointer) return;
+      if(!lampDrag.moved && Math.hypot(e.clientX-lampDrag.x, e.clientY-lampDrag.y) > 5) lampDrag.moved = true;
+      const control=controls[lampDrag.index];
+      const limits=[[-1.05,0.95],[-1.65,1.3],[-1.4,1.4]][Math.min(lampDrag.index,2)];
+      if(lampDrag.index===3) control.rotation.y=lampDrag.yaw+(e.clientX-lampDrag.x)*0.012;
+      else if(lampDrag.index===2){
+        headBaseRotZ=THREE.MathUtils.clamp(lampDrag.rotation-(e.clientY-lampDrag.y)*0.012,-1.4,1.4);
+        headBaseRotY=THREE.MathUtils.clamp(lampDrag.yaw+(e.clientX-lampDrag.x)*0.012,-Math.PI,Math.PI);
+        control.rotation.z=headBaseRotZ+nodCurrentX+lampBounce*0.14;
+        control.rotation.y=headBaseRotY+nodCurrentY;
+      } else {
+        lampPointer(e);if(!lampRay.ray.intersectPlane(lampPlane,lampPoint)) return;
+        const point=control.parent!.worldToLocal(lampPoint.clone()).sub(control.position);
+        const angle=Math.atan2(point.y,point.x)-lampDrag.angle;
+        const delta=Math.atan2(Math.sin(angle),Math.cos(angle));
+        control.rotation.z=THREE.MathUtils.clamp(lampDrag.rotation+delta,limits[0],limits[1]);
+      }
+      syncLampCordAndSpot();
+      e.stopImmediatePropagation();
+    }
+    function endLampDrag(e:PointerEvent){
+      if (knobDrag && e.pointerId === knobDrag.pointer) {
+        const { action, moved } = knobDrag;
+        knobDrag = null;
+        canvas!.style.cursor = 'ew-resize';
+        if (canvas!.hasPointerCapture(e.pointerId)) canvas!.releasePointerCapture(e.pointerId);
+        if (!moved) {
+          if (action === 'temp') {
+            const nextIdx = (MODE_ORDER.indexOf(lampMode) + 1) % MODE_ORDER.length;
+            setLampMode(MODE_ORDER[nextIdx]);
+          } else {
+            lampPowerTarget = lampPowerTarget >= 0.95 ? 0.35 : lampPowerTarget >= 0.65 ? 1 : 0.7;
+            drawPuckFace();
+          }
+        }
+        e.stopImmediatePropagation();
+        return;
+      }
+      if(!lampDrag || e.pointerId!==lampDrag.pointer) return;
+      const wasClick = !lampDrag.moved;
+      const jointIdx = lampDrag.index;
+      lampDrag=null;canvas!.style.cursor=lampHovered ? (jointIdx === 3 ? 'pointer' : 'grab') : '';
+      if(canvas!.hasPointerCapture(e.pointerId))canvas!.releasePointerCapture(e.pointerId);
+      if (wasClick) {
+        if (lampClickTimer !== null) clearTimeout(lampClickTimer);
+        lampClickTimer = window.setTimeout(() => {
+          lampClickTimer = null;
+          if (jointIdx === 3) {
+            lampPowerTarget = lampPowerTarget === 1 ? 0.4 : lampPowerTarget > 0 ? 0 : 1;
+            lampBounceVel = 2.0;
+            drawPuckFace();
+          } else {
+            lampPresetIdx = (lampPresetIdx + 1) % AIM_ORDER.length;
+            setLampAim(AIM_ORDER[lampPresetIdx]);
+          }
+        }, 220);
+      }
+      e.stopImmediatePropagation();
+    }
+    function hoverLampMove(e:PointerEvent){
+      if (lampDrag || knobDrag) return;
+      const rect = canvas!.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      if (isFocusedScreen || nx > 0.1) {
+        if (lampHovered && ['grab', 'pointer', 'ew-resize'].includes(canvas!.style.cursor)) {
+          canvas!.style.cursor = '';
+        }
+        lampHovered = false;
+        nodTargetX = 0;
+        nodTargetY = 0;
+        return;
+      }
+      lampRay.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      const hits = lampRay.intersectObject(lampGroup, true);
+      const ctrlHover = hits.find((h) => h.object.userData.ctrlAction);
+      const bodyHover = hits.find((h) => h.object.userData.ctrlHover);
+      const hit = hits.find((h) => h.object.userData.lampJoint !== undefined);
+      const wasHovered = lampHovered;
+      lampHovered = Boolean(hit || ctrlHover || bodyHover);
+      if (ctrlHover) {
+        canvas!.style.cursor = ctrlHover.object.userData.ctrlAction === 'power' ? 'pointer' : 'ew-resize';
+      } else if (bodyHover) {
+        canvas!.style.cursor = 'pointer';
+      } else if (hit) {
+        canvas!.style.cursor = hit.object.userData.lampJoint === 3 ? 'pointer' : 'grab';
+        if (!wasHovered) lampBounceVel = 3.2;
+      } else if (wasHovered && ['grab', 'pointer', 'ew-resize'].includes(canvas!.style.cursor)) {
+        canvas!.style.cursor = '';
+      }
+
+      headScreenPos.copy(lampHead.getWorldPosition(headScreenPos)).project(camera);
+      const dist = Math.hypot(nx - headScreenPos.x, ny - headScreenPos.y);
+      if (dist < 0.75) {
+        nodTargetY = THREE.MathUtils.clamp((nx - headScreenPos.x) * 0.9, -0.28, 0.28);
+        nodTargetX = THREE.MathUtils.clamp((ny - headScreenPos.y) * 0.9, -0.24, 0.24);
+      } else {
+        nodTargetX = 0;
+        nodTargetY = 0;
+      }
+    }
+    function dblClickLamp(e:MouseEvent){
+      if (lampClickTimer !== null) {
+        clearTimeout(lampClickTimer);
+        lampClickTimer = null;
+      }
+      const rect=canvas!.getBoundingClientRect();
+      lampRay.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
+      const hit=lampRay.intersectObject(lampGroup,true).find(h=>h.object.userData.lampJoint!==undefined);
+      if(!hit) return;
+      const nextIdx = (MODE_ORDER.indexOf(lampMode) + 1) % MODE_ORDER.length;
+      setLampMode(MODE_ORDER[nextIdx]);
+    }
+    canvas.addEventListener('pointerdown',beginLampDrag,true);
+    canvas.addEventListener('pointermove',moveLampDrag,true);
+    canvas.addEventListener('pointermove',hoverLampMove);
+    canvas.addEventListener('dblclick',dblClickLamp);
+    canvas.addEventListener('pointerup',endLampDrag,true);
+    canvas.addEventListener('pointercancel',endLampDrag,true);
+    // Local ray-marched haze around the lamp, kept above the worktop.
+    const fogMaterial = new THREE.ShaderMaterial({
+      transparent:true, depthWrite:false,
+      uniforms:{eye:{value:new THREE.Vector3()},density:{value:0.045},color:{value:new THREE.Color(0xffad5c)}},
+      vertexShader:`varying vec3 entryPoint;
+        void main(){entryPoint=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader:`varying vec3 entryPoint;
+        uniform vec3 eye; uniform float density; uniform vec3 color;
+        void main(){
+          vec3 ray=normalize(entryPoint-eye);
+          vec3 safeRay=sign(ray)*max(abs(ray),vec3(0.0001));
+          vec3 farHit=max((vec3(-0.5)-eye)/safeRay,(vec3(0.5)-eye)/safeRay);
+          float end=min(farHit.x,min(farHit.y,farHit.z));
+          float start=length(entryPoint-eye);
+          float stepSize=max(0.0,end-start)/16.0;
+          float optical=0.0;
+          for(int i=0;i<16;i++){
+            vec3 p=eye+ray*(start+(float(i)+0.5)*stepSize);
+            float falloff=exp(-dot(p*vec3(3.0,2.0,3.0),p*vec3(3.0,2.0,3.0))*2.0);
+            float detail=0.8+0.2*sin(p.x*23.0+p.y*17.0)*sin(p.z*19.0);
+            optical+=falloff*detail*stepSize*density;
+          }
+          gl_FragColor=vec4(color,1.0-exp(-optical));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    function updateLamp(delta: number) {
+      const k = reduce ? 1 : Math.min(1, delta * 10);
+      if (Math.abs(lampPowerTarget - lampPowerCurrent) < 0.001) {
+        lampPowerCurrent = lampPowerTarget;
+      } else {
+        lampPowerCurrent += (lampPowerTarget - lampPowerCurrent) * k;
+      }
+      const day = isLight();
+      lampSpot.intensity = (day ? 26 : 38) * lampPowerCurrent;
+      lampSpot.color.lerp(targetSpotColor, k);
+      lampFillLight.intensity = (day ? 2.2 : 4.2) * lampPowerCurrent;
+      lampFillLight.color.lerp(targetSpotColor, k);
+      bulbMat.emissive.lerp(targetEmissiveColor, k);
+      bulbMat.color.lerp(targetBulbColor, k);
+      bulbMat.emissiveIntensity = 4.5 * lampPowerCurrent;
+      pwrBtnPress += (0 - pwrBtnPress) * (reduce ? 1 : Math.min(1, delta * 18));
+      ctrlPowerBtn.position.y = pwrRestY + pwrBtnPress;
+      const targetTempRot = lampMode === 'warm' ? 0.75 : lampMode === 'cool' ? 0 : -0.75;
+      tempKnob.group.rotation.y += (targetTempRot - tempKnob.group.rotation.y) * k;
+      const targetDimRot = (0.5 - lampPowerTarget) * 3.6;
+      dimKnob.group.rotation.y += (targetDimRot - dimKnob.group.rotation.y) * k;
+      fogMaterial.uniforms.density.value = (day ? 0.024 : 0.075) * lampPowerCurrent;
+      (fogMaterial.uniforms.color.value as THREE.Color).lerp(targetFogColor, k);
+
+      // Springy bounce & Pixar-style cursor nod
+      if (!reduce) {
+        lampBounceVel += (-lampBounce * 180 - lampBounceVel * 14) * delta;
+        lampBounce += lampBounceVel * delta;
+        nodCurrentX += (nodTargetX - nodCurrentX) * Math.min(1, delta * 8);
+        nodCurrentY += (nodTargetY - nodCurrentY) * Math.min(1, delta * 8);
+      } else {
+        lampBounce = 0;
+        lampBounceVel = 0;
+        nodCurrentX = 0;
+        nodCurrentY = 0;
+      }
+      let poseChanged = Math.abs(nodCurrentX) > 0.001 || Math.abs(nodCurrentY) > 0.001 || Math.abs(lampBounce) > 0.001;
+      const movedArm = lampAutoAim;
+      if (lampAutoAim) {
+        const ak = reduce ? 1 : Math.min(1, delta * 7);
+        lowerArm.rotation.y += (lampAimTarget.ly - lowerArm.rotation.y) * ak;
+        lowerArm.rotation.z += (lampAimTarget.lz - lowerArm.rotation.z) * ak;
+        upperArm.rotation.z += (lampAimTarget.uz - upperArm.rotation.z) * ak;
+        headBaseRotZ += (lampAimTarget.hz - headBaseRotZ) * ak;
+        headBaseRotY += (lampAimTarget.hy - headBaseRotY) * ak;
+        poseChanged = true;
+        if (
+          Math.abs(lampAimTarget.ly - lowerArm.rotation.y) < 0.002 &&
+          Math.abs(lampAimTarget.lz - lowerArm.rotation.z) < 0.002 &&
+          Math.abs(lampAimTarget.uz - upperArm.rotation.z) < 0.002 &&
+          Math.abs(lampAimTarget.hz - headBaseRotZ) < 0.002 &&
+          Math.abs(lampAimTarget.hy - headBaseRotY) < 0.002
+        ) {
+          lampAutoAim = false;
+        }
+      }
+      headPivot.rotation.z = headBaseRotZ + nodCurrentX + lampBounce * 0.14;
+      headPivot.rotation.y = headBaseRotY + nodCurrentY;
+      if (poseChanged && !lampDrag) {
+        syncLampCordAndSpot(movedArm);
+      }
+
+      // Flashbang glare when the lamp beam points toward the viewer/camera
+      if (flashbangEl) {
+        bulb.getWorldPosition(bulbWorldPos);
+        beamDir.copy(lampSpot.target.position).sub(bulbWorldPos).normalize();
+        toCamDir.copy(camera.position).sub(bulbWorldPos).normalize();
+        const align = beamDir.dot(toCamDir);
+        const rawGlare = isFocusedScreen ? 0 : THREE.MathUtils.smoothstep(align, 0.68, 0.94) * lampPowerCurrent;
+        const gk = reduce ? 1 : Math.min(1, delta * 14);
+        glareCurrent = Math.abs(rawGlare - glareCurrent) < 0.002 ? rawGlare : glareCurrent + (rawGlare - glareCurrent) * gk;
+        const cappedGlare = reduce ? Math.min(glareCurrent, 0.35) : glareCurrent;
+        if (cappedGlare > 0.004) {
+          headScreenPos.copy(bulbWorldPos).project(camera);
+          const rect = canvas!.getBoundingClientRect();
+          const gx = rect.left + (headScreenPos.x + 1) * 0.5 * rect.width;
+          const gy = rect.top + (1 - headScreenPos.y) * 0.5 * rect.height;
+          flashbangEl.style.setProperty('--gx', `${gx.toFixed(1)}px`);
+          flashbangEl.style.setProperty('--gy', `${gy.toFixed(1)}px`);
+          const tint = lampMode === 'cool'
+            ? 'rgba(224, 240, 255, 0.97)'
+            : lampMode === 'amber'
+              ? 'rgba(255, 168, 112, 0.97)'
+              : 'rgba(255, 228, 178, 0.97)';
+          flashbangEl.style.setProperty('--glare-tint', tint);
+          flashbangEl.style.opacity = cappedGlare.toFixed(3);
+        } else if (flashbangEl.style.opacity !== '0') {
+          flashbangEl.style.opacity = '0';
+        }
+      }
+    }
+    const lampFog = new THREE.Mesh(new THREE.BoxGeometry(1,1,1),fogMaterial);
+    lampFog.position.set(-6.1,-0.3,-0.3);
+    lampFog.scale.set(1.4,1.7,1.2);
+    lampFog.raycast = () => {};
+    lampFog.onBeforeRender = (_renderer,_scene,activeCamera) => {
+      fogMaterial.uniforms.eye.value.copy(activeCamera.position);
+      lampFog.worldToLocal(fogMaterial.uniforms.eye.value);
+    };
+    room.add(lampFog);
+
+    // Interactive Hardcover Notebook on the desk (left-center, in the lamp light)
+    const notebookGroup = new THREE.Group();
+    notebookGroup.position.set(-2.65, -1.27, 0.92);
+    notebookGroup.rotation.y = -0.16;
+    room.add(notebookGroup);
+
+    const nbW = 1.05, nbD = 1.36, nbPageH = 0.045, nbCoverT = 0.018;
+    const nbCoverMat = new THREE.MeshStandardMaterial({ color: 0x24272d, roughness: 0.72, metalness: 0.08 });
+    const nbSpineMat = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.65, metalness: 0.12 });
+    const nbPaperEdgeMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd1, roughness: 0.9 });
+    const nbRibbonMat = new THREE.MeshStandardMaterial({ color: 0xe6482e, roughness: 0.65 });
+
+    // Back cover & spine
+    const nbBackCover = shadow(new THREE.Mesh(roundedBox(nbW + 0.04, nbCoverT, nbD + 0.04), nbCoverMat));
+    nbBackCover.position.set(0, nbCoverT / 2, 0);
+    notebookGroup.add(nbBackCover);
+
+    const nbSpine = shadow(new THREE.Mesh(roundedBox(0.045, nbPageH + nbCoverT * 2, nbD + 0.04), nbSpineMat));
+    nbSpine.position.set(-nbW / 2 - 0.015, (nbPageH + nbCoverT * 2) / 2, 0);
+    notebookGroup.add(nbSpine);
+
+    // Paper block
+    const nbBlock = shadow(new THREE.Mesh(roundedBox(nbW - 0.02, nbPageH, nbD - 0.03), nbPaperEdgeMat));
+    nbBlock.position.set(0.01, nbCoverT + nbPageH / 2, 0);
+    notebookGroup.add(nbBlock);
+
+    // Bookmark ribbon peeking out bottom
+    const nbRibbon = new THREE.Mesh(roundedBox(0.035, 0.004, 0.24), nbRibbonMat);
+    nbRibbon.position.set(0.18, nbCoverT + 0.004, nbD / 2 + 0.08);
+    nbRibbon.rotation.y = 0.12;
+    notebookGroup.add(nbRibbon);
+
+    // Dynamic page canvas (right page)
+    const nbCanvas = document.createElement('canvas');
+    nbCanvas.width = 512;
+    nbCanvas.height = 640;
+    const nbCtx = nbCanvas.getContext('2d')!;
+    const nbPageTex = new THREE.CanvasTexture(nbCanvas);
+    nbPageTex.colorSpace = THREE.SRGBColorSpace;
+    nbPageTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const nbPageMat = new THREE.MeshStandardMaterial({ map: nbPageTex, roughness: 0.88 });
+    const nbPageMesh = new THREE.Mesh(new THREE.PlaneGeometry(nbW - 0.04, nbD - 0.06), nbPageMat);
+    nbPageMesh.rotation.x = -Math.PI / 2;
+    nbPageMesh.position.set(0.01, nbCoverT + nbPageH + 0.002, 0);
+    notebookGroup.add(nbPageMesh);
+
+    // Flipping page mesh (animated during page turns)
+    const nbFlipPivot = new THREE.Group();
+    nbFlipPivot.position.set(-nbW / 2 + 0.02, nbCoverT + nbPageH + 0.004, 0);
+    notebookGroup.add(nbFlipPivot);
+    const nbFlipMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(nbW - 0.04, nbD - 0.06),
+      new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.88, side: THREE.DoubleSide })
+    );
+    nbFlipMesh.rotation.x = -Math.PI / 2;
+    nbFlipMesh.position.set((nbW - 0.04) / 2, 0, 0);
+    nbFlipPivot.add(nbFlipMesh);
+    nbFlipPivot.visible = false;
+
+    // Articulated front cover hinged on the left spine
+    const nbCoverPivot = new THREE.Group();
+    nbCoverPivot.position.set(-nbW / 2 - 0.005, nbCoverT + nbPageH + nbCoverT / 2, 0);
+    notebookGroup.add(nbCoverPivot);
+    const nbFrontCover = shadow(new THREE.Mesh(roundedBox(nbW + 0.04, nbCoverT, nbD + 0.04), nbCoverMat));
+    nbFrontCover.position.set((nbW + 0.04) / 2, 0, 0);
+    nbCoverPivot.add(nbFrontCover);
+
+    // Subtle embossed cover label
+    const nbCoverLabelCanvas = document.createElement('canvas');
+    nbCoverLabelCanvas.width = 256;
+    nbCoverLabelCanvas.height = 128;
+    const nbLblCtx = nbCoverLabelCanvas.getContext('2d')!;
+    nbLblCtx.fillStyle = '#24272d';
+    nbLblCtx.fillRect(0, 0, 256, 128);
+    nbLblCtx.strokeStyle = 'rgba(212, 169, 64, 0.55)';
+    nbLblCtx.lineWidth = 3;
+    nbLblCtx.strokeRect(14, 14, 228, 100);
+    nbLblCtx.fillStyle = '#e8e2d5';
+    nbLblCtx.font = '600 22px ui-monospace, monospace';
+    nbLblCtx.textAlign = 'center';
+    nbLblCtx.fillText('GRIMM-01', 128, 58);
+    nbLblCtx.fillStyle = 'rgba(232, 226, 213, 0.55)';
+    nbLblCtx.font = '500 14px ui-monospace, monospace';
+    nbLblCtx.fillText('FIELD NOTES', 128, 86);
+    const nbCoverLabelTex = new THREE.CanvasTexture(nbCoverLabelCanvas);
+    nbCoverLabelTex.colorSpace = THREE.SRGBColorSpace;
+    const nbCoverBadge = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.23),
+      new THREE.MeshStandardMaterial({ map: nbCoverLabelTex, roughness: 0.65 })
+    );
+    nbCoverBadge.rotation.x = -Math.PI / 2;
+    nbCoverBadge.position.set((nbW + 0.04) / 2 + 0.02, nbCoverT / 2 + 0.001, -0.18);
+    nbCoverPivot.add(nbCoverBadge);
+
+    // Left-hand inside page mounted on the inner face of nbFrontCover
+    const nbLeftCanvas = document.createElement('canvas');
+    nbLeftCanvas.width = 512;
+    nbLeftCanvas.height = 640;
+    const nbLeftCtx = nbLeftCanvas.getContext('2d')!;
+    const nbLeftTex = new THREE.CanvasTexture(nbLeftCanvas);
+    nbLeftTex.colorSpace = THREE.SRGBColorSpace;
+    nbLeftTex.center.set(0.5, 0.5);
+    nbLeftTex.rotation = Math.PI;
+    nbLeftTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const nbLeftPageMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(nbW - 0.04, nbD - 0.06),
+      new THREE.MeshStandardMaterial({ map: nbLeftTex, roughness: 0.88 })
+    );
+    nbLeftPageMesh.rotation.x = Math.PI / 2;
+    nbLeftPageMesh.position.set((nbW + 0.04) / 2 + 0.01, -nbCoverT / 2 - 0.002, 0);
+    nbCoverPivot.add(nbLeftPageMesh);
+
+    // Machined pen resting beside the notebook
+    const nbPen = new THREE.Group();
+    nbPen.position.set(nbW / 2 + 0.14, 0.018, 0.08);
+    nbPen.rotation.y = 0.09;
+    notebookGroup.add(nbPen);
+    const penBody = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.92, 16), aluminumFallback()));
+    penBody.rotation.x = Math.PI / 2;
+    const penTip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.08, 16), lampSteel);
+    penTip.rotation.x = -Math.PI / 2;
+    penTip.position.z = -0.5;
+    nbPen.add(penBody, penTip);
+
+    let nbOpen = false;
+    let nbPageIdx = 0;
+    let nbHovered = false;
+    let nbCoverAngle = 0;
+    let nbFlipProgress = 0;
+    let nbFlipDir = 0;
+    const totalNbPages = Math.max(2, posts.length + 2);
+
+    function drawNotebookPage(pageIdx: number) {
+      nbCtx.fillStyle = '#f6f1e6';
+      nbCtx.fillRect(0, 0, 512, 640);
+
+      // Subtle dot grid
+      nbCtx.fillStyle = 'rgba(110, 102, 88, 0.22)';
+      for (let y = 52; y < 600; y += 26) {
+        for (let x = 44; x < 480; x += 26) {
+          nbCtx.fillRect(x, y, 2, 2);
+        }
+      }
+      // Left red margin rule
+      nbCtx.strokeStyle = 'rgba(220, 76, 56, 0.28)';
+      nbCtx.lineWidth = 2;
+      nbCtx.beginPath();
+      nbCtx.moveTo(64, 34);
+      nbCtx.lineTo(64, 608);
+      nbCtx.stroke();
+
+      nbCtx.fillStyle = '#1f2328';
+      nbCtx.textAlign = 'left';
+
+      if (pageIdx === 0) {
+        nbCtx.font = '700 22px ui-monospace, monospace';
+        nbCtx.fillText('GRIMM-01 // INDEX', 80, 74);
+        nbCtx.fillStyle = '#6b7280';
+        nbCtx.font = '500 14px ui-monospace, monospace';
+        nbCtx.fillText('Click page to flip · Left edge to close', 80, 100);
+
+        posts.slice(0, 5).forEach((p, i) => {
+          const y = 160 + i * 74;
+          nbCtx.fillStyle = '#c2410c';
+          nbCtx.font = '700 15px ui-monospace, monospace';
+          nbCtx.fillText(`[0${i + 1}]`, 80, y);
+          nbCtx.fillStyle = '#111827';
+          nbCtx.font = '600 17px system-ui, sans-serif';
+          const line = p.title.length > 32 ? `${p.title.slice(0, 31)}…` : p.title;
+          nbCtx.fillText(line, 130, y);
+          nbCtx.fillStyle = '#6b7280';
+          nbCtx.font = '500 13px ui-monospace, monospace';
+          nbCtx.fillText(p.tags.slice(0, 3).join(' · '), 130, y + 22);
+        });
+      } else if (pageIdx <= posts.length) {
+        const post = posts[pageIdx - 1];
+        nbCtx.fillStyle = '#c2410c';
+        nbCtx.font = '700 15px ui-monospace, monospace';
+        nbCtx.fillText(`DISPATCH 0${pageIdx}`, 80, 74);
+
+        nbCtx.fillStyle = '#111827';
+        nbCtx.font = '700 22px system-ui, sans-serif';
+        const words = post.title.split(' ');
+        let line = '';
+        let ly = 118;
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (test.length > 26) {
+            nbCtx.fillText(line, 80, ly);
+            line = w;
+            ly += 30;
+          } else {
+            line = test;
+          }
+        }
+        if (line) nbCtx.fillText(line, 80, ly);
+
+        nbCtx.fillStyle = '#4b5563';
+        nbCtx.font = '500 15px ui-monospace, monospace';
+        nbCtx.fillText(`tags: ${post.tags.join(', ')}`, 80, ly + 42);
+
+        // Mini schematic sketch
+        nbCtx.strokeStyle = '#374151';
+        nbCtx.lineWidth = 2;
+        nbCtx.strokeRect(86, ly + 84, 150, 70);
+        nbCtx.strokeRect(290, ly + 84, 150, 70);
+        nbCtx.beginPath();
+        nbCtx.moveTo(236, ly + 119);
+        nbCtx.lineTo(290, ly + 119);
+        nbCtx.stroke();
+        nbCtx.fillStyle = '#374151';
+        nbCtx.font = '600 13px ui-monospace, monospace';
+        nbCtx.fillText('HOST', 142, ly + 124);
+        nbCtx.fillText('DEVICE', 338, ly + 124);
+
+        nbCtx.fillStyle = '#c2410c';
+        nbCtx.font = '700 15px ui-monospace, monospace';
+        nbCtx.fillText('DBL-CLICK PAGE TO READ ->', 80, 560);
+      } else {
+        nbCtx.font = '700 22px ui-monospace, monospace';
+        nbCtx.fillText('HARDWARE SCRATCHPAD', 80, 74);
+        nbCtx.strokeStyle = '#1f2328';
+        nbCtx.lineWidth = 2.5;
+        nbCtx.strokeRect(96, 130, 320, 180);
+        nbCtx.font = '600 16px ui-monospace, monospace';
+        nbCtx.fillText('UART 115200 8N1', 124, 175);
+        nbCtx.fillText('SPI  @ 24MHz', 124, 210);
+        nbCtx.fillText('VBUS -> 5.02V OK', 124, 245);
+        nbCtx.fillStyle = '#6b7280';
+        nbCtx.font = '500 14px ui-monospace, monospace';
+        nbCtx.fillText('Click page to return to index', 80, 560);
+      }
+
+      nbCtx.fillStyle = '#9ca3af';
+      nbCtx.font = '500 13px ui-monospace, monospace';
+      nbCtx.textAlign = 'right';
+      nbCtx.fillText(`${pageIdx + 1} / ${totalNbPages}`, 470, 606);
+      nbPageTex.needsUpdate = true;
+
+      // Render left-hand spread page
+      nbLeftCtx.fillStyle = '#f2ede1';
+      nbLeftCtx.fillRect(0, 0, 512, 640);
+      nbLeftCtx.fillStyle = 'rgba(110, 102, 88, 0.2)';
+      for (let y = 52; y < 600; y += 26) {
+        for (let x = 44; x < 480; x += 26) {
+          nbLeftCtx.fillRect(x, y, 2, 2);
+        }
+      }
+      nbLeftCtx.fillStyle = '#1f2328';
+      nbLeftCtx.textAlign = 'left';
+      if (pageIdx === 0) {
+        nbLeftCtx.font = '700 20px ui-monospace, monospace';
+        nbLeftCtx.fillText('EX LIBRIS // GRIMM-01', 60, 110);
+        nbLeftCtx.fillStyle = '#4b5563';
+        nbLeftCtx.font = '500 16px ui-monospace, monospace';
+        nbLeftCtx.fillText(config.authorName, 60, 150);
+        nbLeftCtx.fillText('Systems · Hardware · AI', 60, 178);
+        nbLeftCtx.fillStyle = '#6b7280';
+        nbLeftCtx.font = '500 14px ui-monospace, monospace';
+        nbLeftCtx.fillText('Click here to close', 60, 560);
+      } else {
+        nbLeftCtx.fillStyle = '#c2410c';
+        nbLeftCtx.font = '700 15px ui-monospace, monospace';
+        nbLeftCtx.fillText(`NOTES // PG 0${pageIdx}`, 60, 74);
+        nbLeftCtx.fillStyle = '#374151';
+        nbLeftCtx.font = '500 16px ui-monospace, monospace';
+        nbLeftCtx.fillText('• verify timing & bus capture', 60, 140);
+        nbLeftCtx.fillText('• log protocol frames', 60, 176);
+        nbLeftCtx.fillText('• keep latency < 4ms', 60, 212);
+        nbLeftCtx.fillStyle = '#6b7280';
+        nbLeftCtx.font = '500 14px ui-monospace, monospace';
+        nbLeftCtx.fillText('<- Click page to go back', 60, 560);
+      }
+      nbLeftTex.needsUpdate = true;
+    }
+    drawNotebookPage(0);
+
+    [nbFrontCover, nbCoverBadge, nbPageMesh, nbLeftPageMesh, nbBackCover, nbSpine].forEach((m) => {
+      m.userData.notebookPart =
+        m === nbLeftPageMesh
+          ? 'prev'
+          : m === nbSpine || m === nbBackCover || m === nbFrontCover || m === nbCoverBadge
+            ? 'cover'
+            : 'page';
+    });
+
+    const nbRay = new THREE.Raycaster();
+    function hoverNotebookMove(e: PointerEvent) {
+      if (lampDrag || knobDrag || isFocusedScreen) return;
+      const rect = canvas!.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      nbRay.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      const hit = nbRay.intersectObject(notebookGroup, true).find((h) => h.object.userData.notebookPart);
+      const was = nbHovered;
+      nbHovered = Boolean(hit);
+      if (nbHovered) {
+        canvas!.style.cursor = 'pointer';
+      } else if (was && !lampHovered && canvas!.style.cursor === 'pointer') {
+        canvas!.style.cursor = '';
+      }
+    }
+    function clickNotebook(e: PointerEvent) {
+      if (e.button !== 0 || isFocusedScreen) return;
+      const rect = canvas!.getBoundingClientRect();
+      nbRay.setFromCamera(
+        new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1),
+        camera
+      );
+      const hit = nbRay.intersectObject(notebookGroup, true).find((h) => h.object.userData.notebookPart);
+      if (!hit) return;
+      if (!nbOpen) {
+        nbOpen = true;
+        isFocusedNotebook = true;
+        isFocusedScreen = false;
+      } else if (hit.object.userData.notebookPart === 'prev') {
+        if (nbPageIdx === 0) {
+          nbOpen = false;
+          isFocusedNotebook = false;
+        } else {
+          nbPageIdx -= 1;
+          nbFlipDir = -1;
+          nbFlipProgress = 0;
+          nbFlipPivot.visible = true;
+          drawNotebookPage(nbPageIdx);
+        }
+      } else if (hit.object.userData.notebookPart === 'cover') {
+        nbOpen = false;
+        isFocusedNotebook = false;
+      } else {
+        isFocusedNotebook = true;
+        isFocusedScreen = false;
+        nbPageIdx = (nbPageIdx + 1) % totalNbPages;
+        nbFlipDir = 1;
+        nbFlipProgress = 0;
+        nbFlipPivot.visible = true;
+        drawNotebookPage(nbPageIdx);
+      }
+      e.stopImmediatePropagation();
+    }
+    function dblClickNotebook(e: MouseEvent) {
+      if (!nbOpen || nbPageIdx < 1 || nbPageIdx > posts.length) return;
+      const rect = canvas!.getBoundingClientRect();
+      nbRay.setFromCamera(
+        new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1),
+        camera
+      );
+      const hit = nbRay.intersectObject(notebookGroup, true).find((h) => h.object.userData.notebookPart === 'page');
+      if (hit) {
+        window.location.href = posts[nbPageIdx - 1].href;
+      }
+    }
+    canvas.addEventListener('pointermove', hoverNotebookMove);
+    canvas.addEventListener('pointerdown', clickNotebook, true);
+    canvas.addEventListener('dblclick', dblClickNotebook);
+
+    // Interactive Sticky Note Pad on the desk + Sticky Notes pinned on the wall board
+    const stickyPadGroup = new THREE.Group();
+    stickyPadGroup.position.set(-3.75, -1.27, 1.38);
+    stickyPadGroup.rotation.y = 0.14;
+    room.add(stickyPadGroup);
+
+    const stickyStackMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.85 });
+    const stickyStack = shadow(new THREE.Mesh(roundedBox(0.56, 0.055, 0.56), stickyStackMat));
+    stickyStack.position.y = 0.0275;
+    stickyPadGroup.add(stickyStack);
+
+    const padCanvas = document.createElement('canvas');
+    padCanvas.width = 256; padCanvas.height = 256;
+    const padCtx = padCanvas.getContext('2d')!;
+    padCtx.fillStyle = '#fef08a';
+    padCtx.fillRect(0, 0, 256, 256);
+    padCtx.fillStyle = 'rgba(0,0,0,0.06)';
+    padCtx.fillRect(0, 0, 256, 28);
+    padCtx.fillStyle = '#1f2328';
+    padCtx.font = '600 28px "Board Handwriting", cursive, sans-serif';
+    padCtx.textAlign = 'center';
+    padCtx.fillText('leave a note', 128, 118);
+    padCtx.font = '500 22px "Board Handwriting", cursive, sans-serif';
+    padCtx.fillStyle = 'rgba(31, 35, 40, 0.65)';
+    padCtx.fillText('(click to write)', 128, 156);
+    const padTex = new THREE.CanvasTexture(padCanvas);
+    padTex.colorSpace = THREE.SRGBColorSpace;
+
+    const stickyTopPivot = new THREE.Group();
+    stickyTopPivot.position.set(0, 0.058, -0.28);
+    stickyPadGroup.add(stickyTopPivot);
+    const stickyTopSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.55, 0.55),
+      new THREE.MeshStandardMaterial({ map: padTex, roughness: 0.82, side: THREE.DoubleSide })
+    );
+    stickyTopSheet.rotation.x = -Math.PI / 2;
+    stickyTopSheet.position.set(0, 0, 0.28);
+    stickyTopPivot.add(stickyTopSheet);
+    stickyStack.userData.stickyPad = true;
+    stickyTopSheet.userData.stickyPad = true;
+
+    const boardNotesGroup = new THREE.Group();
+    boardGroup.add(boardNotesGroup);
+    const stickyNoteTextures: THREE.CanvasTexture[] = [];
+
+    interface SavedNote { text: string; color: string; }
+    const NOTES_STORAGE_KEY = 'grimm-board-notes';
+    const PAGE_SIZE = 6;
+    let boardNotePage = 0;
+    function loadSavedNotes(): SavedNote[] {
+      try {
+        const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+      return [{ text: 'cool desk setup!', color: '#fef08a' }];
+    }
+    let savedNotes: SavedNote[] = loadSavedNotes();
+    fetch('/api/notes')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.notes) && data.notes.length) {
+          savedNotes = data.notes.map((n: { text: string; color?: string }) => ({
+            text: n.text,
+            color: n.color || '#fef08a',
+          }));
+          try { localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(savedNotes)); } catch {}
+          renderBoardNotes();
+        }
+      })
+      .catch(() => {});
+
+    function renderBoardNotes() {
+      while (boardNotesGroup.children.length) {
+        const child = boardNotesGroup.children[0];
+        boardNotesGroup.remove(child);
+      }
+      while (stickyNoteTextures.length) {
+        stickyNoteTextures.pop()?.dispose();
+      }
+      const totalPages = Math.max(1, Math.ceil(savedNotes.length / PAGE_SIZE));
+      boardNotePage = Math.min(boardNotePage, totalPages - 1);
+      const start = boardNotePage * PAGE_SIZE;
+      const pageNotes = savedNotes.slice(start, start + PAGE_SIZE);
+
+      const cols = [2.42, 3.36];
+      const rows = [1.22, 0.24, -0.74];
+      const slots: [number, number][] = [];
+      for (const ry of rows) for (const cx of cols) slots.push([cx, ry]);
+
+      pageNotes.forEach((note, idx) => {
+        const [sx, sy] = slots[idx % slots.length];
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d')!;
+        ctx.fillStyle = note.color || '#fef08a';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.fillStyle = 'rgba(0,0,0,0.06)';
+        ctx.fillRect(0, 0, 512, 48);
+        ctx.fillStyle = '#1f2328';
+        ctx.font = '600 58px "Board Handwriting", cursive, sans-serif';
+        ctx.textAlign = 'left';
+        const words = note.text.split(/\s+/);
+        let line = '';
+        let y = 138;
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (ctx.measureText(test).width > 432 && line) {
+            ctx.fillText(line, 40, y);
+            line = w;
+            y += 72;
+            if (y > 460) break;
+          } else {
+            line = test;
+          }
+        }
+        if (line && y <= 470) ctx.fillText(line, 40, y);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        stickyNoteTextures.push(tex);
+        const noteMesh = shadow(
+          new THREE.Mesh(
+            new THREE.PlaneGeometry(0.76, 0.76),
+            new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide })
+          )
+        );
+        noteMesh.position.set(sx, sy, 0.058 + idx * 0.0015);
+        noteMesh.rotation.z = ((idx % 2 === 0 ? -1 : 1) * 0.045) + (idx * 0.007);
+        noteMesh.userData.boardNoteIdx = start + idx;
+        const pin = new THREE.Mesh(
+          new THREE.SphereGeometry(0.032, 12, 12),
+          new THREE.MeshStandardMaterial({ color: 0xe6482e, roughness: 0.35 })
+        );
+        pin.position.set(0, 0.32, 0.024);
+        noteMesh.add(pin);
+        boardNotesGroup.add(noteMesh);
+      });
+
+      if (totalPages > 1) {
+        const navCanvas = document.createElement('canvas');
+        navCanvas.width = 256; navCanvas.height = 64;
+        const nctx = navCanvas.getContext('2d')!;
+        nctx.fillStyle = '#1f2328';
+        nctx.fillRect(0, 0, 256, 64);
+        nctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        nctx.lineWidth = 3;
+        nctx.strokeRect(2, 2, 252, 60);
+        nctx.fillStyle = '#f3f4f6';
+        nctx.font = '700 26px ui-monospace, monospace';
+        nctx.textAlign = 'center';
+        nctx.textBaseline = 'middle';
+        nctx.fillText(`<   ${boardNotePage + 1}/${totalPages}   >`, 128, 33);
+        const navTex = new THREE.CanvasTexture(navCanvas);
+        navTex.colorSpace = THREE.SRGBColorSpace;
+        stickyNoteTextures.push(navTex);
+        const navMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.84, 0.21),
+          new THREE.MeshStandardMaterial({ map: navTex, roughness: 0.5 })
+        );
+        navMesh.position.set(2.89, -1.36, 0.062);
+        navMesh.userData.boardNav = true;
+        boardNotesGroup.add(navMesh);
+      }
+
+      renderer.shadowMap.needsUpdate = true;
+    }
+    renderBoardNotes();
+
+    let stickyColor = '#fef08a';
+    let stickyHovered = false;
+    let stickyLift = 0;
+    const stickyRay = new THREE.Raycaster();
+
+    function openStickyComposer() {
+      if (!stickyComposer || !stickyInput) return;
+      stickyComposer.hidden = false;
+      stickyComposer.style.background = stickyColor;
+      stickyInput.value = '';
+      stickyInput.focus();
+    }
+    function closeStickyComposer() {
+      if (!stickyComposer) return;
+      stickyComposer.hidden = true;
+    }
+    const notesBox = new THREE.Box3();
+    const notesSize = new THREE.Vector3();
+    function focusBoardNotes(noteObj?: THREE.Object3D) {
+      boardGroup.updateWorldMatrix(true, true);
+      if (noteObj) {
+        noteObj.updateWorldMatrix(true, false);
+        noteObj.getWorldPosition(focusedBoardLookAt);
+        focusedBoardCamPos.copy(focusedBoardLookAt).add(new THREE.Vector3(0, 0, 1.38));
+      } else {
+        notesBox.setFromObject(boardNotesGroup);
+        notesBox.getCenter(focusedBoardLookAt);
+        notesBox.getSize(notesSize);
+        const halfFov = THREE.MathUtils.degToRad(camera.fov * 0.5);
+        const vDist = (notesSize.y * 0.5) / Math.tan(halfFov);
+        const hDist = (notesSize.x * 0.5) / (Math.tan(halfFov) * Math.max(0.75, camera.aspect));
+        const dist = Math.max(vDist, hDist, 1.25) * 1.22;
+        focusedBoardCamPos.copy(focusedBoardLookAt).add(new THREE.Vector3(0, 0, dist));
+      }
+      isFocusedBoard = true;
+      isFocusedScreen = false;
+      isFocusedNotebook = false;
+      isFocusedCheatSheet = false;
+    }
+
+    function submitStickyNote() {
+      if (!stickyInput) return;
+      const text = stickyInput.value.trim();
+      if (!text) { closeStickyComposer(); return; }
+      const note = { text, color: stickyColor };
+      savedNotes = [...savedNotes, note];
+      boardNotePage = Math.max(0, Math.ceil(savedNotes.length / PAGE_SIZE) - 1);
+      try { localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(savedNotes)); } catch {}
+      renderBoardNotes();
+      closeStickyComposer();
+      focusBoardNotes();
+      fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(note),
+      }).catch(() => {});
+    }
+
+    stickySwatches.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stickyColor = btn.dataset.color || '#fef08a';
+        stickySwatches.forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (stickyComposer) stickyComposer.style.background = stickyColor;
+      });
+    });
+    const onStickyInputKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitStickyNote(); }
+      if (e.key === 'Escape') { e.preventDefault(); closeStickyComposer(); }
+    };
+    stickyInput?.addEventListener('keydown', onStickyInputKey);
+    stickySubmitBtn?.addEventListener('click', submitStickyNote);
+    stickyCancelBtn?.addEventListener('click', closeStickyComposer);
+
+    function hoverStickyMove(e: PointerEvent) {
+      if (lampDrag || knobDrag || isFocusedScreen || isFocusedNotebook) return;
+      const rect = canvas!.getBoundingClientRect();
+      stickyRay.setFromCamera(
+        new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1),
+        camera
+      );
+      const hit = stickyRay.intersectObject(stickyPadGroup, true).find((h) => h.object.userData.stickyPad);
+      const boardNoteHit = stickyRay.intersectObject(boardNotesGroup, true).find((h) => h.object.userData.boardNoteIdx !== undefined || h.object.userData.boardNav);
+      const was = stickyHovered;
+      stickyHovered = Boolean(hit);
+      if (stickyHovered || boardNoteHit) {
+        canvas!.style.cursor = 'pointer';
+      } else if (was && !lampHovered && !nbHovered && canvas!.style.cursor === 'pointer') {
+        canvas!.style.cursor = '';
+      }
+    }
+    function clickStickyPad(e: PointerEvent) {
+      if (e.button !== 0 || isFocusedScreen || isFocusedNotebook) return;
+      const rect = canvas!.getBoundingClientRect();
+      stickyRay.setFromCamera(
+        new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1),
+        camera
+      );
+      const hit = stickyRay.intersectObject(stickyPadGroup, true).find((h) => h.object.userData.stickyPad);
+      if (hit) {
+        isFocusedBoard = false;
+        openStickyComposer();
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      const boardNavHit = stickyRay.intersectObject(boardNotesGroup, true).find((h) => h.object.userData.boardNav);
+      if (boardNavHit) {
+        const local = boardNavHit.object.worldToLocal(boardNavHit.point.clone());
+        const totalPages = Math.max(1, Math.ceil(savedNotes.length / PAGE_SIZE));
+        boardNotePage = (boardNotePage + (local.x < 0 ? -1 : 1) + totalPages) % totalPages;
+        renderBoardNotes();
+        isFocusedBoard = true;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      const boardNoteHit = stickyRay.intersectObject(boardNotesGroup, true).find((h) => h.object.userData.boardNoteIdx !== undefined);
+      if (boardNoteHit) {
+        focusBoardNotes(isFocusedBoard ? boardNoteHit.object : undefined);
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      if (isFocusedBoard && stickyRay.intersectObject(boardGroup, true).length > 0) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }
+    const onFocusBack = () => {
+      isFocusedBoard = false;
+      isFocusedNotebook = false;
+      isFocusedCheatSheet = false;
+      nbOpen = false;
+    };
+    focusBackBtn?.addEventListener('click', onFocusBack);
+    canvas.addEventListener('pointermove', hoverStickyMove);
+    canvas.addEventListener('pointerdown', clickStickyPad, true);
+
+    function updateStickyPad(delta: number) {
+      const targetLift = stickyHovered ? -0.14 : 0;
+      const k = reduce ? 1 : Math.min(1, delta * 12);
+      if (Math.abs(targetLift - stickyLift) > 0.001) {
+        stickyLift += (targetLift - stickyLift) * k;
+        stickyTopPivot.rotation.x = stickyLift;
+      }
+    }
+
+    // Printed Terminal Command Cheat Sheet: collapsed behind the right side of the wide display with a clickable 'CMD REF' tab
+    let cheatOpen = false;
+    let cheatSlide = 0;
+    let cheatPage = 0;
+    const cheatCollapsedX = 0.94;
+    const cheatOpenX = 2.66;
+    const cheatGroup = new THREE.Group();
+    cheatGroup.position.set(cheatCollapsedX, 0.39, 0.14);
+    cheatGroup.rotation.y = -0.10;
+
+    const cheatBoard = new THREE.Group();
+    cheatGroup.add(cheatBoard);
+
+    const cheatCanvas = document.createElement('canvas');
+    cheatCanvas.width = 1024;
+    cheatCanvas.height = 1280;
+    const chCtx = cheatCanvas.getContext('2d')!;
+    const cheatTex = new THREE.CanvasTexture(cheatCanvas);
+    cheatTex.colorSpace = THREE.SRGBColorSpace;
+    cheatTex.minFilter = THREE.LinearFilter;
+    cheatTex.magFilter = THREE.LinearFilter;
+    cheatTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const CHEAT_PAGES: { title: string; rows: [string, string][] }[] = [
+      {
+        title: 'CMD CHEAT SHEET (1/2) · POSTS & NAV',
+        rows: [
+          ['help | clear', 'all commands | clear'],
+          ['posts | latest', 'list or open newest'],
+          ['read <n> | open <n>', 'open dispatch #n'],
+          ['tags | grep <q>', 'list tags or search'],
+          ['ls | cd <dir>', 'blog / about / contact / rss'],
+          ['cat about.txt', 'author bio & focus'],
+          ['whoami | neofetch', 'bio, edge & stack info'],
+          ['socials', 'show social handles'],
+          ['github | linkedin | x', 'open social profile'],
+        ],
+      },
+      {
+        title: 'CMD CHEAT SHEET (2/2) · SYSTEM & LAMP',
+        rows: [
+          ['theme [dark|light]', 'toggle or set theme'],
+          ['lamp | lamp status', 'show current lamp state'],
+          ['lamp on | off | dim', 'control lamp power'],
+          ['lamp warm|cool|amber', 'set bulb color mode'],
+          ['lamp aim <target>', 'desk|board|center|notebook'],
+          ['projects | now', 'active builds & focus'],
+          ['hexdump <n> | snake', 'post hex | CRT snake'],
+          ['search | ping', 'palette | edge latency'],
+          ['exit | sudo | rm -rf', 'zoom out | easter eggs'],
+        ],
+      },
+    ];
+
+    function drawCheatPage() {
+      const page = CHEAT_PAGES[cheatPage];
+      chCtx.fillStyle = '#faf6ed';
+      chCtx.fillRect(0, 0, 1024, 1280);
+      chCtx.fillStyle = '#14161a';
+      chCtx.fillRect(0, 0, 1024, 116);
+      chCtx.fillStyle = '#ff6b52';
+      chCtx.font = '800 36px ui-monospace, monospace';
+      chCtx.fillText(page.title, 36, 72);
+
+      page.rows.forEach(([cmd, desc], i) => {
+        const y = 200 + i * 102;
+        chCtx.fillStyle = '#b91c1c';
+        chCtx.font = '800 34px ui-monospace, monospace';
+        chCtx.fillText(cmd, 36, y);
+        chCtx.fillStyle = '#111827';
+        chCtx.font = '700 31px ui-monospace, monospace';
+        chCtx.fillText(desc, 496, y);
+        chCtx.fillStyle = 'rgba(0,0,0,0.08)';
+        chCtx.fillRect(36, y + 30, 952, 2);
+      });
+
+      chCtx.fillStyle = '#4b5563';
+      chCtx.font = '700 26px ui-monospace, monospace';
+      chCtx.fillText('Click card to zoom', 36, 1216);
+
+      // Next / Prev page button at bottom-right
+      chCtx.fillStyle = '#14161a';
+      chCtx.fillRect(670, 1164, 318, 82);
+      chCtx.fillStyle = '#ff6b52';
+      chCtx.font = '800 32px ui-monospace, monospace';
+      chCtx.fillText(cheatPage === 0 ? 'NEXT PAGE >' : '< PREV PAGE', 710, 1216);
+
+      cheatTex.needsUpdate = true;
+    }
+    drawCheatPage();
+    const cheatCard = shadow(
+      new THREE.Mesh(
+        roundedBox(1.45, 1.72, 0.016),
+        [
+          new THREE.MeshStandardMaterial({ color: 0xe6dfd1, roughness: 0.85 }),
+          new THREE.MeshStandardMaterial({ color: 0xe6dfd1, roughness: 0.85 }),
+          new THREE.MeshStandardMaterial({ color: 0xe6dfd1, roughness: 0.85 }),
+          new THREE.MeshStandardMaterial({ color: 0xe6dfd1, roughness: 0.85 }),
+          new THREE.MeshStandardMaterial({
+            map: cheatTex,
+            emissiveMap: cheatTex,
+            emissive: 0xffffff,
+            emissiveIntensity: 0.72,
+            roughness: 0.85,
+          }),
+          new THREE.MeshStandardMaterial({ color: 0xe6dfd1, roughness: 0.85 }),
+        ]
+      )
+    );
+    cheatCard.position.y = 0;
+    cheatCard.userData.cheatSheet = 'card';
+    cheatBoard.add(cheatCard);
+
+    // Vertical 'CMD REF' pull-tab sticking out from behind the right bezel
+    const tabCanvas = document.createElement('canvas');
+    tabCanvas.width = 96;
+    tabCanvas.height = 384;
+    const tCtx = tabCanvas.getContext('2d')!;
+    tCtx.fillStyle = '#1b1f26';
+    tCtx.fillRect(0, 0, 96, 384);
+    tCtx.fillStyle = '#ff6b52';
+    tCtx.fillRect(0, 0, 12, 384);
+    tCtx.save();
+    tCtx.translate(54, 192);
+    tCtx.rotate(-Math.PI / 2);
+    tCtx.fillStyle = '#f3f4f6';
+    tCtx.font = '700 32px ui-monospace, monospace';
+    tCtx.textAlign = 'center';
+    tCtx.textBaseline = 'middle';
+    tCtx.fillText('CMD REF', 0, 0);
+    tCtx.restore();
+    const tabTex = new THREE.CanvasTexture(tabCanvas);
+    tabTex.colorSpace = THREE.SRGBColorSpace;
+    const cheatTab = shadow(
+      new THREE.Mesh(
+        roundedBox(0.14, 0.56, 0.02),
+        [
+          new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.4 }),
+          new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.4 }),
+          new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.4 }),
+          new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.4 }),
+          new THREE.MeshStandardMaterial({
+            map: tabTex,
+            emissiveMap: tabTex,
+            emissive: 0xffffff,
+            emissiveIntensity: 0.55,
+            roughness: 0.4,
+          }),
+          new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.4 }),
+        ]
+      )
+    );
+    cheatTab.position.set(0.78, 0.28, 0.002);
+    cheatTab.userData.cheatSheet = 'tab';
+    cheatBoard.add(cheatTab);
+
+    // Transparent hit-plane over the bottom-right NEXT/PREV button on the card
+    const cheatPageBtn = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.48, 0.14),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    cheatPageBtn.position.set(0.45, -0.74, 0.012);
+    cheatPageBtn.userData.cheatSheet = 'page';
+    cheatBoard.add(cheatPageBtn);
+
+    let cheatHovered = false;
+    const cheatRay = new THREE.Raycaster();
+    function hoverCheatMove(e: PointerEvent) {
+      if (!isFocusedScreen || lampDrag || knobDrag || isFocusedNotebook || isFocusedBoard) {
+        if (cheatHovered && canvas!.style.cursor === 'pointer') canvas!.style.cursor = '';
+        cheatHovered = false;
+        return;
+      }
+      const rect = canvas!.getBoundingClientRect();
+      cheatRay.setFromCamera(
+        new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1),
+        camera
+      );
+      const hit = cheatRay.intersectObject(cheatGroup, true).find((h) => h.object.userData.cheatSheet);
+      const was = cheatHovered;
+      cheatHovered = Boolean(hit);
+      if (cheatHovered) {
+        canvas!.style.cursor = 'pointer';
+      } else if (was && !lampHovered && !nbHovered && !stickyHovered && canvas!.style.cursor === 'pointer') {
+        canvas!.style.cursor = '';
+      }
+    }
+    function clickCheatSheet(e: PointerEvent) {
+      if (e.button !== 0 || !isFocusedScreen) return;
+      const rect = canvas!.getBoundingClientRect();
+      cheatRay.setFromCamera(
+        new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1),
+        camera
+      );
+      const hit = cheatRay.intersectObject(cheatGroup, true).find((h) => h.object.userData.cheatSheet);
+      if (!hit) return;
+      if (hit.object.userData.cheatSheet === 'tab' || !cheatOpen) {
+        cheatOpen = !cheatOpen;
+      } else if (hit.object.userData.cheatSheet === 'page') {
+        cheatPage = (cheatPage + 1) % CHEAT_PAGES.length;
+        drawCheatPage();
+      } else {
+        isFocusedCheatSheet = !isFocusedCheatSheet;
+      }
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+    function updateCheatSheet(delta: number) {
+      if (!isFocusedScreen && cheatOpen) cheatOpen = false;
+      const targetSlide = isFocusedScreen && cheatOpen ? 1 : isFocusedScreen && cheatHovered ? 0.08 : 0;
+      const k = reduce ? 1 : Math.min(1, delta * 11);
+      if (Math.abs(targetSlide - cheatSlide) > 0.001) {
+        cheatSlide += (targetSlide - cheatSlide) * k;
+        cheatGroup.position.x = THREE.MathUtils.lerp(cheatCollapsedX, cheatOpenX, cheatSlide);
+        cheatGroup.position.z = THREE.MathUtils.lerp(0.14, 0.27, cheatSlide);
+      }
+    }
+    canvas.addEventListener('pointermove', hoverCheatMove);
+    canvas.addEventListener('pointerdown', clickCheatSheet, true);
+
+    function updateNotebook(delta: number) {
+      const targetAngle = nbOpen ? Math.PI * 0.92 : nbHovered ? 0.08 : 0;
+      const k = reduce ? 1 : Math.min(1, delta * 9);
+      if (Math.abs(targetAngle - nbCoverAngle) > 0.001) {
+        nbCoverAngle += (targetAngle - nbCoverAngle) * k;
+        nbCoverPivot.rotation.z = nbCoverAngle;
+        renderer.shadowMap.needsUpdate = true;
+      }
+      if (nbFlipDir !== 0) {
+        nbFlipProgress += delta * (reduce ? 10 : 3.6);
+        if (nbFlipProgress >= 1) {
+          nbFlipDir = 0;
+          nbFlipPivot.visible = false;
+        } else {
+          nbFlipPivot.rotation.z = nbFlipProgress * Math.PI * 0.9;
+        }
+      }
+    }
 
     // Mechanical Keyboard + Coiled Cable
     const kbGroup = new THREE.Group();
@@ -1021,7 +3009,7 @@ const {
     const kbCase = shadow(new THREE.Mesh(roundedBox(2.55, 0.12, 0.92), creamChassis));
     kbGroup.add(kbCase);
 
-    const kbPlate = new THREE.Mesh(roundedBox(2.38, 0.02, 0.76), darkMetal);
+    const kbPlate = new THREE.Mesh(roundedBox(2.38, 0.02, 0.76), creamDarker);
     kbPlate.position.y = 0.06;
     kbGroup.add(kbPlate);
 
@@ -1046,6 +3034,23 @@ const {
       }
     }
 
+    // Matching wedge keyboard and single-button period mouse.
+    kbGroup.scale.set(0.86, 1, 0.94);
+    kbGroup.position.set(-0.12,-1.19,1.48);
+    const mouseGroup = new THREE.Group();
+    deskRoot.add(mouseGroup);
+    mouseGroup.position.set(1.37,-1.20,1.47);
+    const mouseBody = shadow(new THREE.Mesh(roundedBox(0.39,0.17,0.57), creamChassis));
+    mouseGroup.add(mouseBody);
+    const mouseButton = shadow(new THREE.Mesh(roundedBox(0.33,0.045,0.27), creamDarker));
+    mouseButton.position.set(0,0.082,-0.115); mouseGroup.add(mouseButton);
+    const mouseCablePath = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.37,-1.19,1.18), new THREE.Vector3(1.46,-1.25,0.65),
+      new THREE.Vector3(1.22,-1.25,0.0), new THREE.Vector3(0.82,-1.10,-0.45)
+    ]);
+    const mouseCable = shadow(new THREE.Mesh(new THREE.TubeGeometry(mouseCablePath,32,0.014,8,false),creamDarker));
+    deskRoot.add(mouseCable);
+
     const coilPts: THREE.Vector3[] = [];
     for (let i = 0; i <= 60; i++) {
       const t = i / 60;
@@ -1056,8 +3061,273 @@ const {
     }
     const cableCurve = new THREE.CatmullRomCurve3(coilPts);
     const cableGeo = new THREE.TubeGeometry(cableCurve, 80, 0.022, 8, false);
-    const cable = shadow(new THREE.Mesh(cableGeo, darkMetal));
-    deskRoot.add(cable);
+    const cable = shadow(new THREE.Mesh(cableGeo, creamDarker));
+    cable.visible = false;
+    const keyboardCord = new THREE.Mesh(new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.12,-1.17,1.08), new THREE.Vector3(-0.18,-1.245,0.76),
+        new THREE.Vector3(-0.52,-1.245,0.45), new THREE.Vector3(-0.65,-1.15,-0.45)
+      ]), 32, 0.018, 8, false
+    ), creamDarker);
+    deskRoot.add(keyboardCord);
+
+    // Wide desktop display, machined stand, low-profile keyboard and wireless mouse.
+    const modern = new THREE.Group();
+    deskRoot.add(modern);
+    // Static contact-occlusion approximation for the fixed workstation.
+    const contactCanvas = document.createElement('canvas');
+    contactCanvas.width = contactCanvas.height = 128;
+    const contactCtx = contactCanvas.getContext('2d')!;
+    const contactGradient = contactCtx.createRadialGradient(64,64,12,64,64,64);
+    contactGradient.addColorStop(0,'rgba(0,0,0,0.7)');
+    contactGradient.addColorStop(0.55,'rgba(0,0,0,0.4)');
+    contactGradient.addColorStop(1,'rgba(0,0,0,0)');
+    contactCtx.fillStyle = contactGradient;
+    contactCtx.fillRect(0,0,128,128);
+    const contactTexture = new THREE.CanvasTexture(contactCanvas);
+    function contactOcclusion(parent: THREE.Group, x: number, y: number, z: number, width: number, depth: number) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width,depth),
+        new THREE.MeshBasicMaterial({map:contactTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+      mesh.rotation.x = -Math.PI/2;
+      mesh.position.set(x,y,z);
+      mesh.raycast = () => {};
+      parent.add(mesh);
+    }
+    contactOcclusion(modern,-0.20,-1.265,1.47,3.05,1.25);
+    contactOcclusion(modern,0,-1.265,-0.02,1.55,1.02);
+    contactOcclusion(modern,1.83,-1.265,1.47,0.62,0.95);
+    const graphite = new THREE.MeshStandardMaterial({color:0x242b30, roughness:0.34, metalness:0.25});
+    const aluminum = new THREE.MeshStandardMaterial({color:0x929da5, roughness:0.29, metalness:0.72});
+    const keyPlastic = new THREE.MeshStandardMaterial({color:0x68737a, roughness:0.62});
+    // Approximate shallow scattering in the molded plastics. Keep the
+    // standard specular response and add a small, tinted diffuse wrap.
+    function addPlasticScattering(material: THREE.MeshStandardMaterial, strength: number) {
+      material.onBeforeCompile = (shader) => {
+        const physical = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+          'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
+          `float scatterNL = dot( geometryNormal, directLight.direction );
+           float scatterWrap = max( 0.0, ( scatterNL + 0.45 ) / 1.45 ) - max( 0.0, scatterNL );
+           float scatterRim = 0.35 + 0.65 * pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 2.0 );
+           vec3 scatterLight = directLight.color * scatterWrap * scatterRim * ${strength.toFixed(3)} * vec3( 1.0, 0.80, 0.65 );
+           reflectedLight.directDiffuse += ( irradiance + scatterLight ) * diffuseBRDF * ( 1.0 - F );`
+        );
+        shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', physical);
+      };
+      material.customProgramCacheKey = () => `plastic-scattering-${strength}`;
+    }
+    addPlasticScattering(graphite, 0.25);
+    addPlasticScattering(keyPlastic, 0.45);
+    // Fine surface grain for the workstation, shared across its physical materials.
+    const grainSize = 256;
+    const grainCanvas = document.createElement('canvas');
+    grainCanvas.width = grainCanvas.height = grainSize;
+    const grainCtx = grainCanvas.getContext('2d')!;
+    const grainPixels = grainCtx.createImageData(grainSize, grainSize);
+    let grainSeed = 18731;
+    function grainRandom() {
+      grainSeed = (grainSeed * 16807) % 2147483647;
+      return (grainSeed - 1) / 2147483646;
+    }
+    for (let i=0; i<grainPixels.data.length; i+=4) {
+      const value = Math.round(170 + grainRandom()*75);
+      grainPixels.data[i]=grainPixels.data[i+1]=grainPixels.data[i+2]=value;
+      grainPixels.data[i+3]=255;
+    }
+    grainCtx.putImageData(grainPixels,0,0);
+    const workstationGrain = new THREE.CanvasTexture(grainCanvas);
+    workstationGrain.wrapS = workstationGrain.wrapT = THREE.RepeatWrapping;
+    workstationGrain.repeat.set(2,2);
+    workstationGrain.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    // Convert the periodic height field to a tangent-space normal map.
+    const normalCanvas = document.createElement('canvas');
+    normalCanvas.width = normalCanvas.height = grainSize;
+    const normalCtx = normalCanvas.getContext('2d')!;
+    const normalPixels = normalCtx.createImageData(grainSize, grainSize);
+    function grainHeight(x: number, y: number) {
+      const px = (x + grainSize) % grainSize;
+      const py = (y + grainSize) % grainSize;
+      return grainPixels.data[(py * grainSize + px) * 4] / 255;
+    }
+    // Blend periodic, larger features with the fine grain so they survive
+    // mipmapping at the workstation's on-screen size.
+    function softGrain(x: number, y: number, cell: number) {
+      const ix = Math.floor(x / cell) * cell;
+      const iy = Math.floor(y / cell) * cell;
+      const smooth = (t: number) => t*t*(3-2*t);
+      const u = smooth((x-ix)/cell), v = smooth((y-iy)/cell);
+      const a = grainHeight(ix,iy)*(1-u) + grainHeight(ix+cell,iy)*u;
+      const b = grainHeight(ix,iy+cell)*(1-u) + grainHeight(ix+cell,iy+cell)*u;
+      return a*(1-v)+b*v;
+    }
+    function surfaceHeight(x: number, y: number) {
+      return softGrain(x,y,16)*0.7 + softGrain(x,y,4)*0.2 + grainHeight(x,y)*0.1;
+    }
+    const normal = new THREE.Vector3();
+    for (let y=0; y<grainSize; y++) for (let x=0; x<grainSize; x++) {
+      const dx = (surfaceHeight(x+1,y) - surfaceHeight(x-1,y))*5;
+      const dy = (surfaceHeight(x,y+1) - surfaceHeight(x,y-1))*5;
+      normal.set(-dx, dy, 1).normalize();
+      const i = (y*grainSize+x)*4;
+      normalPixels.data[i] = Math.round((normal.x*0.5+0.5)*255);
+      normalPixels.data[i+1] = Math.round((normal.y*0.5+0.5)*255);
+      normalPixels.data[i+2] = Math.round((normal.z*0.5+0.5)*255);
+      normalPixels.data[i+3] = 255;
+    }
+    normalCtx.putImageData(normalPixels,0,0);
+    const workstationNormal = new THREE.CanvasTexture(normalCanvas);
+    workstationNormal.wrapS = workstationNormal.wrapT = THREE.RepeatWrapping;
+    workstationNormal.repeat.copy(workstationGrain.repeat);
+    workstationNormal.anisotropy = workstationGrain.anisotropy;
+    // Three.js samples the green channel of linear roughness textures.
+    function makeRoughnessMap(base: number, variation: number) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = grainSize;
+      const ctx = canvas.getContext('2d')!;
+      const pixels = ctx.createImageData(grainSize, grainSize);
+      for (let y=0; y<grainSize; y++) for (let x=0; x<grainSize; x++) {
+        const i = (y*grainSize+x)*4;
+        const value = Math.round(255 * Math.min(1, Math.max(0, base + (surfaceHeight(x,y)-212.5/255)*variation)));
+        pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = value;
+        pixels.data[i+3] = 255;
+      }
+      ctx.putImageData(pixels,0,0);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.copy(workstationGrain.repeat);
+      texture.anisotropy = workstationGrain.anisotropy;
+      texture.colorSpace = THREE.NoColorSpace;
+      return texture;
+    }
+    const graphiteRoughness = makeRoughnessMap(0.34, 1.5);
+    const plasticRoughness = makeRoughnessMap(0.62, 1.6);
+    const aluminumRoughness = makeRoughnessMap(0.29, 1.2);
+    graphite.roughness = keyPlastic.roughness = aluminum.roughness = 1;
+    graphite.roughnessMap = graphiteRoughness;
+    graphite.normalMap = workstationNormal;
+    graphite.normalScale.set(0.65,0.65);
+    keyPlastic.roughnessMap = plasticRoughness;
+    keyPlastic.normalMap = workstationNormal;
+    keyPlastic.normalScale.set(0.55,0.55);
+    aluminum.roughnessMap = aluminumRoughness;
+    aluminum.normalMap = workstationNormal;
+    aluminum.normalScale.set(0.35,0.35);
+    function modernPart(geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) {
+      const mesh = shadow(new THREE.Mesh(geo,mat));
+      mesh.position.set(x,y,z); modern.add(mesh); return mesh;
+    }
+    modernPart(roundedBox(3.55,1.82,0.16),graphite,0,0.37,0.15);
+    modernPart(roundedBox(3.22,1.55,0.24),graphite,0,0.37,-0.015);
+    modernPart(roundedBox(2.45,1.18,0.12),graphite,0,0.37,-0.13);
+    // The desktop display has a flat panel, inset within its bezel.
+    const wideScreen = modernPart(new THREE.PlaneGeometry(3.43,1.68),
+      new THREE.MeshBasicMaterial({map:display.tex}),0,0.39,0.238);
+    wideScreen.castShadow = false;
+    const neck=modernPart(roundedBox(0.24,0.88,0.21),aluminum,0,-0.72,-0.10);
+    neck.rotation.x=-0.13;
+    modernPart(roundedBox(1.18,0.075,0.72),aluminum,0,-1.225,-0.02);
+    modernPart(roundedBox(0.36,0.18,0.23),graphite,0,-0.42,-0.14);
+    const indicator = modernPart(new THREE.SphereGeometry(0.018,12,8),
+      new THREE.MeshBasicMaterial({color:0x78b9ac}),1.57,-0.48,0.217);
+    modern.add(cheatGroup);
+
+    const board = new THREE.Group();
+    modern.add(board);
+    board.position.set(-0.20,-1.19,1.47);
+    board.rotation.x = 0.035;
+    const boardCase = shadow(new THREE.Mesh(roundedBox(2.65,0.105,0.94),aluminum));
+    board.add(boardCase);
+    const deck = shadow(new THREE.Mesh(roundedBox(2.56,0.025,0.86),graphite));
+    deck.position.y=0.055; board.add(deck);
+    const modernKeyRows: [string,number][][] = [
+      [['Esc',1],['1',1],['2',1],['3',1],['4',1],['5',1],['6',1],['7',1],['8',1],['9',1],['0',1],['−',1],['=',1],['⌫',2]],
+      [['Tab',1.5],...Array.from('QWERTYUIOP').map(k=>[k,1] as [string,number]),['[',1],[']',1.5],[String.fromCharCode(92),1.5]],
+      [['Caps',1.75],...Array.from('ASDFGHJKL').map(k=>[k,1] as [string,number]),[';',1],["'",1],['Enter',2.25]],
+      [['Shift',2.25],...Array.from('ZXCVBNM').map(k=>[k,1] as [string,number]),[',',1],['.',1],['/',1],['Shift',2.75]],
+      [['Ctrl',1.25],['Alt',1.25],['Cmd',1.25],['',6.25],['Alt',1],['Fn',1],['←',1],['↓',1],['→',1]]
+    ];
+    const atlas = document.createElement('canvas');
+    atlas.width=1024; atlas.height=512;
+    const ink=atlas.getContext('2d')!;
+    ink.fillStyle='#f1f3f4'; ink.font='600 28px sans-serif';
+    ink.textAlign='center'; ink.textBaseline='middle';
+    const legendTexture = new THREE.CanvasTexture(atlas);
+    legendTexture.colorSpace=THREE.SRGBColorSpace;
+    const legendMat=new THREE.MeshBasicMaterial({map:legendTexture,transparent:true,depthWrite:false});
+    const unit=0.163;
+    const keyBatches = new Map<number,{geometry: THREE.BufferGeometry, matrices: THREE.Matrix4[]}>();
+    let keyIndex=0;
+    modernKeyRows.forEach((row,r) => {
+      let cursor=-7.5*unit;
+      row.forEach(([label,units]) => {
+        const width=units*unit-0.012;
+        const x=cursor+units*unit/2;
+        const z=-0.33+r*0.165;
+        cursor+=units*unit;
+        const capGeometry=roundedBox(width,0.048,0.145);
+        const capPositions=capGeometry.attributes.position;
+        for (let i=0;i<capPositions.count;i++) {
+          const taper=1-0.06*(capPositions.getY(i)/0.048+0.5);
+          capPositions.setX(i,capPositions.getX(i)*taper);
+          capPositions.setZ(i,capPositions.getZ(i)*taper);
+        }
+        let batch = keyBatches.get(units);
+        if (!batch) {
+          capGeometry.computeVertexNormals();
+          batch = {geometry:capGeometry,matrices:[]};
+          keyBatches.set(units,batch);
+        } else capGeometry.dispose();
+        batch.matrices.push(new THREE.Matrix4().makeTranslation(x,0.093,z));
+        contactOcclusion(board,x,0.069,z,width*1.15,0.18);
+        const col=keyIndex%16, line=Math.floor(keyIndex/16);
+        ink.fillText(label,col*64+32,line*64+32,60);
+        const geo=new THREE.PlaneGeometry(Math.min(width*0.85,0.15),0.12);
+        const uv=geo.attributes.uv;
+        for(let i=0;i<uv.count;i++) {
+          uv.setXY(i,(col+uv.getX(i))/16,1-(line+1-uv.getY(i))/8);
+        }
+        const legend=new THREE.Mesh(geo,legendMat);
+        legend.rotation.x=-Math.PI/2; legend.position.set(x,0.119,z); board.add(legend);
+        keyIndex++;
+      });
+    });
+    legendTexture.needsUpdate=true;
+    keyBatches.forEach(({geometry,matrices}) => {
+      const keys = new THREE.InstancedMesh(geometry,keyPlastic,matrices.length);
+      matrices.forEach((matrix,index)=>keys.setMatrixAt(index,matrix));
+      keys.instanceMatrix.needsUpdate = true;
+      keys.castShadow = keys.receiveShadow = true;
+      keys.computeBoundingSphere();
+      board.add(keys);
+    });
+
+    const modernMouse = new THREE.Group();
+    modern.add(modernMouse);
+    modernMouse.position.set(1.83,-1.27,1.47);
+    const mousePlastic = new THREE.MeshPhysicalMaterial({
+      color:0x292e32, roughness:0.48, metalness:0.04, clearcoat:0.12, clearcoatRoughness:0.5
+    });
+    const mouseGeometry = new THREE.SphereGeometry(1,64,32);
+    const mousePositions = mouseGeometry.attributes.position;
+    for(let i=0;i<mousePositions.count;i++) {
+      const x=mousePositions.getX(i), y=mousePositions.getY(i), z=mousePositions.getZ(i);
+      mousePositions.setXYZ(i,x*(0.92+0.12*z),y*(0.90+0.18*z),z);
+    }
+    mouseGeometry.computeVertexNormals();
+    const mouseShell = shadow(new THREE.Mesh(mouseGeometry,mousePlastic));
+    mouseShell.scale.set(0.205,0.115,0.36);
+    mouseShell.position.y=0.105; modernMouse.add(mouseShell);
+    const mouseBase=shadow(new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,48),graphite));
+    mouseBase.scale.set(0.17,0.028,0.31);
+    mouseBase.position.y=0.014; modernMouse.add(mouseBase);
+    const wheel=shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.028,32),
+      new THREE.MeshStandardMaterial({color:0x555b60,roughness:0.85})));
+    wheel.rotation.z=Math.PI/2; wheel.position.set(0,0.20,-0.13); modernMouse.add(wheel);
+    const mouseLine=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0,0.159,-0.33),new THREE.Vector3(0,0.205,-0.24),
+      new THREE.Vector3(0,0.219,-0.06)
+    ]),16,0.004,6,false),new THREE.MeshStandardMaterial({color:0x101316,roughness:0.8}));
+    modernMouse.add(mouseLine);
+    [monitor,kbGroup,mouseGroup,mouseCable,keyboardCord].forEach(obj=>{obj.visible=false;});
 
     const ceramic = new THREE.MeshPhysicalMaterial({ color: 0xc7d3cd, roughness: 0.22, clearcoat: 0.7 });
     mug.material = ceramic;
@@ -1077,15 +3347,15 @@ const {
     cupGroup.add(cupBody);
     [mug, coffee, mugRim, handle].forEach((part) => {
       part.position.sub(new THREE.Vector3(1.56, -1.21, 1.32));
-      part.position.y += 0.075;
+      part.position.y += 0.105;
       cupBody.add(part);
     });
 
     // Pressed turtle coaster: raised eyes and an open, screaming mouth.
     const turtle = new THREE.Group();
     cupGroup.add(turtle);
-    const turtleGreen = new THREE.MeshStandardMaterial({color: 0x71974a, roughness: 0.55});
-    const shellMat = new THREE.MeshStandardMaterial({color: 0x4b6334, roughness: 0.62});
+    const turtleGreen = new THREE.MeshPhysicalMaterial({color: 0x27984f, roughness: 0.25, clearcoat: 0.7});
+    const shellMat = new THREE.MeshPhysicalMaterial({color: 0x875337, roughness: 0.38, clearcoat: 0.35});
     const mouthMat = new THREE.MeshStandardMaterial({color: 0x391b18, roughness: 0.8});
     const eyeWhite = new THREE.MeshStandardMaterial({color: 0xf4edd6, roughness: 0.4});
     const pupilMat = new THREE.MeshStandardMaterial({color: 0x161b12, roughness: 0.3});
@@ -1093,20 +3363,36 @@ const {
       const mesh = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), material));
       mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz); turtle.add(mesh); return mesh;
     }
-    const shell = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.27, 0.065, 48), shellMat));
-    shell.position.y = 0.034; turtle.add(shell);
+    const shell = shadow(new THREE.Mesh(new THREE.LatheGeometry([
+      new THREE.Vector2(0.26, 0), new THREE.Vector2(0.27, 0.025),
+      new THREE.Vector2(0.255, 0.065), new THREE.Vector2(0.23, 0.095),
+      new THREE.Vector2(0.19, 0.105), new THREE.Vector2(0, 0.105)
+    ], 48), shellMat));
+    shell.position.y = 0; turtle.add(shell);
     const shellRim = new THREE.Mesh(new THREE.TorusGeometry(0.246,0.018,10,48),turtleGreen);
-    shellRim.rotation.x = Math.PI / 2; shellRim.position.y = 0.034; turtle.add(shellRim);
+    shellRim.rotation.x = Math.PI / 2; shellRim.position.y = 0.022; turtle.add(shellRim);
+    const grooveMat = new THREE.MeshStandardMaterial({color: 0x613a27, roughness: 0.58});
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI * 2 / 10;
+      const points = [
+        new THREE.Vector3(Math.cos(a)*0.264, 0.03, Math.sin(a)*0.264),
+        new THREE.Vector3(Math.cos(a)*0.245, 0.073, Math.sin(a)*0.245),
+        new THREE.Vector3(Math.cos(a+0.07)*0.205, 0.103, Math.sin(a+0.07)*0.205)
+      ];
+      turtle.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 12, 0.004, 6), grooveMat));
+    }
+    const topSeam = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.004, 6, 48), grooveMat);
+    topSeam.rotation.x = Math.PI / 2; topSeam.position.y = 0.106; turtle.add(topSeam);
     const turtleFeet: THREE.Mesh[] = [];
     for (const side of [-1,1]) {
       for (const front of [-1,1]) {
-        const foot = turtleOval(side * 0.235,0.055,front * 0.16,0.12,0.035,0.065,turtleGreen);
+        const foot = turtleOval(side * 0.235,0.055,front * 0.16,0.13,0.045,0.075,turtleGreen);
         foot.rotation.z = side * 0.3;
         turtleFeet.push(foot);
       }
     }
     turtleOval(0,0.055,-0.28,0.045,0.028,0.10,turtleGreen);
-    turtleOval(0,0.12,0.29,0.115,0.105,0.10,turtleGreen);
+    turtleOval(0,0.13,0.30,0.125,0.13,0.105,turtleGreen);
     // Dark inset framed by an oval lip, with tongue and two small upper teeth.
     const lip = new THREE.Mesh(new THREE.TorusGeometry(0.065,0.015,12,32),turtleGreen);
     lip.position.set(0,0.105,0.381); lip.scale.y = 1.15; turtle.add(lip);
@@ -1132,28 +3418,343 @@ const {
     const cupBounds = new THREE.Box3();
     const cupCorner = new THREE.Vector3();
 
-    function toggleCup(event: MouseEvent) {
-      event.stopPropagation();
-      isFocusedScreen = false;
-      cupLifted = !cupLifted;
-      const label = cupLifted ? 'Put cup down' : 'Take a sip';
-      cupAction.setAttribute('aria-label', label);
-      cupAction.setAttribute('aria-pressed', String(cupLifted));
-      cupHint.textContent = label;
-      cupStatus.textContent = cupLifted ? 'Cup lifted. The turtle relaxes.' : 'Cup set down. The turtle is screaming again.';
+    let dragPointer: number | null = null;
+    const dragPlane = new THREE.Plane();
+    const dragRay = new THREE.Raycaster();
+    const cupRest = new THREE.Vector3();
+    const dragPoint = new THREE.Vector3();
+    const dragOrigin = new THREE.Vector3();
+    const grabOffset = new THREE.Vector3();
+    const grabCenter = new THREE.Vector3();
+    function pointerRay(e: PointerEvent) {
+      const rect = canvas.getBoundingClientRect();
+      dragRay.setFromCamera(new THREE.Vector2(
+        (e.clientX - rect.left) / rect.width * 2 - 1,
+        1 - (e.clientY - rect.top) / rect.height * 2
+      ), camera);
     }
-    cupAction.addEventListener('click', toggleCup);
+    function startCupDrag(e: PointerEvent) {
+      if (e.button !== 0 || dragPointer !== null || handPhase > 0) return;
+      dragPointer = e.pointerId;
+      cupAction.setPointerCapture(e.pointerId);
+      cupBody.localToWorld(grabCenter.set(0, 0.22, 0));
+      dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0,1,0), grabCenter);
+      pointerRay(e);
+      if (dragRay.ray.intersectPlane(dragPlane, dragPoint)) {
+        grabOffset.copy(grabCenter).sub(dragPoint);
+      } else {
+        grabOffset.set(0,0,0);
+      }
+      cupAction.style.cursor = 'grabbing';
+    }
+    const obstacleBounds = new THREE.Box3();
+    function nearComputer(x: number, z: number) {
+      return [modern].some((obstacle) => {
+        obstacleBounds.setFromObject(obstacle);
+        const pad = 0.65;
+        return x > obstacleBounds.min.x - pad && x < obstacleBounds.max.x + pad &&
+          z > obstacleBounds.min.z - pad && z < obstacleBounds.max.z + pad;
+      });
+    }
+    // The grip is built around the mug's center, with fingers on both sides.
+    const hand = new THREE.Group();
+    const grip = new THREE.Group();
+    const wipeHand = new THREE.Group();
+    room.add(hand);
+    hand.add(grip, wipeHand);
+    hand.visible = false;
+    const skin = new THREE.MeshPhysicalMaterial({color: 0xc58b6e, roughness: 0.55, clearcoat:0.06, clearcoatRoughness:0.6});
+    addPlasticScattering(skin,0.5);
+    const nailMaterial = new THREE.MeshPhysicalMaterial({color:0xdcae97,roughness:0.38,clearcoat:0.2});
+    const grippingFingers = new THREE.Group();
+    grip.add(grippingFingers);
+    const cuff = new THREE.MeshStandardMaterial({color: 0x36434b, roughness: 0.9, side: THREE.DoubleSide});
+    function handOval(parent: THREE.Group, x: number, y: number, z: number, a: number, b: number, c: number, mat: THREE.Material) {
+      const part = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat));
+      part.position.set(x,y,z); part.scale.set(a,b,c); parent.add(part);
+      return part;
+    }
+    function addSleeve(parent: THREE.Group, wristY: number, wristZ: number) {
+      // An elliptical sleeve runs from the wrist past the front of the scene.
+      const vertices: number[] = [];
+      const indices: number[] = [];
+      const rings = 20, sides = 24;
+      for (let r = 0; r <= rings; r++) {
+        const t = r / rings;
+        const z = wristZ + t * 12;
+        const x = Math.sin(t * Math.PI * 0.5)*0.5;
+        const y = wristY + Math.sin(t * Math.PI) * 0.24;
+        const width = 0.15 + 0.10 * Math.min(1, t * 4);
+        const depth = 0.085 + 0.07 * Math.min(1, t * 4);
+        for (let i = 0; i < sides; i++) {
+          const a = i / sides * Math.PI * 2;
+          vertices.push(x + Math.cos(a)*width, y + Math.sin(a)*depth, z);
+          if (r < rings) {
+            const j = r*sides+i, next = r*sides+(i+1)%sides;
+            indices.push(j,next,j+sides,next,next+sides,j+sides);
+          }
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices,3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const sleeve = shadow(new THREE.Mesh(geometry,cuff));
+      parent.add(sleeve);
+    }
+    // Mug origin is at its base. Palm sits behind it and fingers curl around it.
+    handOval(grip, 0,0.18,0.24,0.16,0.10,0.21,skin);
+    handOval(grip, 0,0.15,0.46,0.14,0.08,0.20,skin);
+    addSleeve(grip, 0.15, 0.57);
+    function fingerCurve(parent: THREE.Group, points: THREE.Vector3[], radius: number) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const finger = shadow(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, radius, 10, false), skin));
+      parent.add(finger);
+      for (const fraction of [0.35,0.68]) {
+        const joint=curve.getPoint(fraction);
+        handOval(parent,joint.x,joint.y,joint.z,radius*1.05,radius*1.05,radius*1.05,skin);
+      }
+      const tip = points[points.length-1];
+      handOval(parent, tip.x,tip.y,tip.z,radius*0.9,radius*0.9,radius*0.9,skin);
+      const nail=handOval(parent,tip.x,tip.y+radius*0.65,tip.z,radius*0.62,radius*0.12,radius*0.7,nailMaterial);
+      nail.rotation.y=0.25;
+    }
+    for (let i=0; i<4; i++) {
+      const y = 0.12 + i*0.057;
+      fingerCurve(grippingFingers, [
+        new THREE.Vector3(-0.10,y,0.24),
+        new THREE.Vector3(-0.19,y+0.01,0.10),
+        new THREE.Vector3(-0.18,y,-0.04),
+        new THREE.Vector3(-0.10,y-0.01,-0.13)
+      ], 0.035-i*0.002);
+    }
+    fingerCurve(grippingFingers, [
+      new THREE.Vector3(0.10,0.19,0.25),
+      new THREE.Vector3(0.19,0.23,0.13),
+      new THREE.Vector3(0.17,0.25,-0.02),
+      new THREE.Vector3(0.11,0.24,-0.10)
+    ], 0.047);
+    handOval(wipeHand, 0,0.095,0.13,0.16,0.07,0.22,skin);
+    handOval(wipeHand, 0,0.09,0.38,0.14,0.07,0.17,skin);
+    addSleeve(wipeHand, 0.09, 0.48);
+    for (let i = 0; i < 4; i++) {
+      handOval(wipeHand, -0.12+i*0.08,0.07,-0.06,0.038,0.045,0.14,skin);
+    }
+    handOval(wipeHand, 0,0.023,-0.025,0.23,0.025,0.25,
+      new THREE.MeshStandardMaterial({color: 0x96aeb4, roughness: 1}));
+    const HAND_ENABLED = false;
+    let handAssetsActive = HAND_ENABLED;
+    const loader = new GLTFLoader();
+    Promise.all([loader.loadAsync('/models/posed-grip.glb?v=3'),loader.loadAsync('/models/posed-wipe.glb?v=3')])
+      .then(([gripAsset,wipeAsset])=>{
+        if(!handAssetsActive) return;
+        for(const [target,asset] of [[grip,gripAsset],[wipeHand,wipeAsset]] as const) {
+          target.clear();
+          asset.scene.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+          target.add(asset.scene);
+        }
+      }).catch(error=>console.error('Hand asset failed to load',error));
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = shadowCanvas.height = 64;
+    const shadowCtx = shadowCanvas.getContext('2d')!;
+    const shadowGrad = shadowCtx.createRadialGradient(32,32,9,32,32,32);
+    shadowGrad.addColorStop(0,'rgba(15,9,5,0.6)');
+    shadowGrad.addColorStop(1,'rgba(15,9,5,0)');
+    shadowCtx.fillStyle = shadowGrad;
+    shadowCtx.fillRect(0,0,64,64);
+    const cupShadowTex = new THREE.CanvasTexture(shadowCanvas);
+    const cupShadowMat = new THREE.MeshBasicMaterial({map: cupShadowTex, transparent: true, depthWrite: false});
+    const cupContact = new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.48),cupShadowMat);
+    cupContact.rotation.x = -Math.PI / 2;
+    room.add(cupContact);
+    const stain = new THREE.Group();
+    room.add(stain);
+    const stainCanvas = document.createElement('canvas');
+    stainCanvas.width = stainCanvas.height = 256;
+    const stainCtx = stainCanvas.getContext('2d')!;
+    const pixels = stainCtx.createImageData(256,256);
+    for (let y=0; y<256; y++) for (let x=0; x<256; x++) {
+      const dx=(x-128)/112, dy=(y-128)/112;
+      const angle=Math.atan2(dy,dx);
+      const radius=Math.hypot(dx,dy);
+      const edge=0.79 + 0.045*Math.sin(angle*5) + 0.025*Math.cos(angle*9);
+      const ringAlpha=Math.exp(-Math.pow((radius-edge)/0.06,2))*0.85;
+      const wash=Math.max(0,1-radius/edge)*0.38;
+      const i=(y*256+x)*4;
+      pixels.data[i]=143; pixels.data[i+1]=80; pixels.data[i+2]=35;
+      pixels.data[i+3]=Math.min(255,(ringAlpha+wash)*255);
+    }
+    stainCtx.putImageData(pixels,0,0);
+    const stainTex = new THREE.CanvasTexture(stainCanvas);
+    stainTex.colorSpace = THREE.SRGBColorSpace;
+    const stainMat = new THREE.MeshBasicMaterial({map: stainTex, transparent: true, opacity: 1, depthWrite: false});
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.48),stainMat);
+    ring.rotation.x = -Math.PI / 2; stain.add(ring);
+    stain.visible = false;
+    let handPhase = 0;
+    let handTime = 0;
+    let hasSpill = false;
+    const spillPosition = new THREE.Vector3();
+    const droppedPosition = new THREE.Vector3();
+    const handRelease = new THREE.Vector3();
+    const restingStain = cupGroup.localToWorld(new THREE.Vector3(0,0.108,0));
+    stain.position.copy(restingStain);
+    function retrieveCup(validDrop: boolean) {
+      if (!HAND_ENABLED) return;
+      hasSpill = validDrop;
+      droppedPosition.copy(cupBody.position);
+      const world = cupGroup.localToWorld(droppedPosition.clone());
+      spillPosition.set(world.x,-1.265,world.z);
+      stain.position.copy(spillPosition);
+      stain.visible = validDrop;
+      stainMat.opacity = 1;
+      stainCtx.putImageData(pixels,0,0);
+      stainTex.needsUpdate=true;
+      handPhase = 3; handTime = 0;
+      hand.visible = true; grip.visible = true; wipeHand.visible = false;
+    }
+    function animateHand(delta: number) {
+      if (!handPhase) return;
+      handTime += delta;
+      const durations: Record<number,number> = {3:0.8,7:0.28,1:2.1,8:0.3,6:0.65,4:0.85,2:1.8,5:0.7};
+      const t = Math.min(1,handTime/durations[handPhase]);
+      const ease=t*t*(3-2*t);
+      const next=(phase:number)=>{handPhase=phase;handTime=0;};
+      hand.rotation.copy(cupGroup.rotation);
+      if (handPhase === 3 || handPhase === 7) {
+        hand.position.copy(cupGroup.localToWorld(droppedPosition.clone()));
+        hand.position.y += 0.105;
+        if(handPhase===3) hand.position.z+=(1-ease)*3;
+        grippingFingers.scale.x=handPhase===3?1.4:THREE.MathUtils.lerp(1.4,1,ease);
+        if(t===1) next(handPhase===3?7:1);
+      } else if (handPhase === 1) {
+        // Lift vertically, carry clear of the desk, then lower onto the shell.
+        const travel=THREE.MathUtils.smoothstep(t,0.22,0.78);
+        const local=droppedPosition.clone().lerp(new THREE.Vector3(),travel);
+        local.y = t<0.22 ? THREE.MathUtils.lerp(droppedPosition.y,0.85,THREE.MathUtils.smoothstep(t,0,0.22))
+          : t>0.78 ? THREE.MathUtils.lerp(0.85,0,THREE.MathUtils.smoothstep(t,0.78,1)) : 0.85;
+        cupBody.position.copy(local);
+        hand.position.copy(cupGroup.localToWorld(local.clone()));
+        hand.position.y+=0.105;
+        if(t===1){cupRest.set(0,0,0);handRelease.copy(hand.position);next(8);}
+      } else if(handPhase===8){
+        grippingFingers.scale.x=THREE.MathUtils.lerp(1,1.4,ease);
+        if(t===1) next(hasSpill?6:5);
+      } else if(handPhase===6 || handPhase===5){
+        hand.position.copy(handRelease);
+        hand.position.z+=ease*4;
+        if(t===1){
+          if(handPhase===6){grip.visible=false;wipeHand.visible=true;next(4);}
+          else {handPhase=0;hand.visible=false;}
+        }
+      } else if(handPhase===4){
+        hand.position.copy(spillPosition);
+        hand.position.z+=(1-ease)*4;
+        hand.position.y+=Math.sin(Math.PI*ease)*0.12;
+        if(t===1) next(2);
+      } else if(handPhase===2){
+        hand.position.copy(spillPosition);
+        hand.position.x+=Math.sin(t*Math.PI*4)*0.16;
+        hand.position.z+=Math.sin(t*Math.PI*2)*0.10;
+        // Remove only coffee beneath the cloth, preserving untouched marks.
+        const px=128+(hand.position.x-spillPosition.x)/0.48*256;
+        const py=128+(hand.position.z-spillPosition.z-0.025)/0.48*256;
+        stainCtx.save();
+        stainCtx.globalCompositeOperation='destination-out';
+        stainCtx.fillStyle='rgba(0,0,0,0.35)';
+        stainCtx.beginPath();stainCtx.ellipse(px,py,100,105,0,0,Math.PI*2);stainCtx.fill();
+        stainCtx.restore();stainTex.needsUpdate=true;
+        if(t===1){stain.visible=false;hasSpill=false;handRelease.copy(hand.position);next(5);}
+      }
+      renderer.shadowMap.needsUpdate=true;
+    }
+    function moveCupDrag(e: PointerEvent) {
+      if (e.pointerId !== dragPointer) return;
+      pointerRay(e);
+      if (!dragRay.ray.intersectPlane(dragPlane, dragPoint)) return;
+      dragPoint.add(grabOffset);
+      dragPoint.y -= 0.22;
+      cupGroup.worldToLocal(dragPoint);
+      const desktop = cupGroup.localToWorld(dragPoint.clone());
+      desktop.x = THREE.MathUtils.clamp(desktop.x, -6, 7);
+      desktop.z = THREE.MathUtils.clamp(desktop.z, -0.8, 2.45);
+      // Preserve the grabbed height so the first movement cannot jump.
+      desktop.y = cupGroup.localToWorld(cupBody.position.clone()).y;
+      dragPoint.copy(cupGroup.worldToLocal(desktop));
+      cupBody.position.copy(dragPoint);
+      cupProgress = THREE.MathUtils.clamp(cupBody.position.y / 0.65, 0, 1);
+      cupLifted = cupProgress > 0.1;
+      renderer.shadowMap.needsUpdate = true;
+    }
+    function endCupDrag(e: PointerEvent) {
+      if (e.pointerId !== dragPointer) return;
+      dragPointer = null;
+      cupLifted = false;
+      const world = cupGroup.localToWorld(cupBody.position.clone());
+      const onCoaster = Math.hypot(cupBody.position.x, cupBody.position.z) < 0.27;
+      if (onCoaster) cupRest.set(0,0,0);
+      else if (nearComputer(world.x, world.z)) {
+        // Reject the drop before the cup touches any equipment.
+        droppedPosition.copy(cupBody.position);
+        droppedPosition.y = 0.65;
+        cupBody.position.copy(droppedPosition);
+        retrieveCup(false);
+      } else {
+        world.y = -1.27 - 0.105;
+        cupBody.position.copy(cupGroup.worldToLocal(world));
+        retrieveCup(true);
+      }
+      cupAction.style.cursor = 'grab';
+    }
+    cupAction.addEventListener('pointerdown', startCupDrag);
+    cupAction.addEventListener('pointermove', moveCupDrag);
+    cupAction.addEventListener('lostpointercapture', endCupDrag);
+    cupAction.addEventListener('pointerup', endCupDrag);
+    cupAction.addEventListener('pointercancel', endCupDrag);
+
+    let keyboardLift = false;
+    function cupKeyDown(e: KeyboardEvent) {
+      if (e.code !== 'Space' || keyboardLift) return;
+      e.preventDefault();
+      keyboardLift = true;
+    }
+    function cupKeyUp(e: KeyboardEvent) {
+      if (e.code === 'Space') { e.preventDefault(); keyboardLift = false; }
+    }
+    function cupBlur() { keyboardLift = false; }
+    cupAction.addEventListener('keydown', cupKeyDown);
+    cupAction.addEventListener('keyup', cupKeyUp);
+    cupAction.addEventListener('blur', cupBlur);
+    cupHint.textContent = 'Take a sip';
+    cupAction.setAttribute('aria-label', 'Take a sip. Drag or hold Space to lift.');
+    cupAction.removeAttribute('aria-pressed');
 
     function updateCup(delta: number) {
-      const target = cupLifted ? 1 : 0;
       const previous = cupProgress;
-      cupProgress = reduce ? target : THREE.MathUtils.damp(cupProgress, target, 8, delta);
-      if (Math.abs(cupProgress - target) < 0.001) cupProgress = target;
-      cupBody.position.set(-0.08 * cupProgress, 0.78 * cupProgress, 0.14 * cupProgress);
-      cupBody.rotation.z = -0.18 * cupProgress;
+      if (handPhase) animateHand(delta);
+
+
+      if (dragPointer === null && !handPhase) {
+        const target = cupRest.clone();
+        if (keyboardLift) target.y += 0.65;
+        cupBody.position.lerp(target, reduce ? 1 : 1 - Math.exp(-8 * delta));
+      }
+      const cupBase = cupGroup.localToWorld(cupBody.position.clone());
+      cupContact.position.set(cupBase.x, -1.266, cupBase.z);
+      const baseHeight = cupBase.y + 0.105;
+      cupShadowMat.opacity = 1 - THREE.MathUtils.smoothstep(baseHeight + 1.27, 0.02, 0.65);
+      cupContact.visible = Math.hypot(cupBody.position.x, cupBody.position.z) > 0.25;
+      // The coaster does not leave a coffee mark on the table.
+      if (!handPhase && !hasSpill) stain.visible=false;
+      // Only pressure on the shell triggers the expression.
+      const distance = Math.hypot(cupBody.position.x, cupBody.position.z);
+      const contact = 1 - THREE.MathUtils.smoothstep(cupBody.position.y, 0.015, 0.12);
+      const overlap = 1 - THREE.MathUtils.smoothstep(distance, 0.18, 0.32);
+      const targetProgress = 1 - contact * overlap;
+      cupProgress = reduce ? targetProgress : THREE.MathUtils.damp(cupProgress, targetProgress, 12, delta);
       // The coaster stays on the desk; releasing the shell closes the face.
-      shell.position.y = 0.034 + 0.025 * cupProgress;
-      shellRim.position.y = shell.position.y;
+      shell.position.y = 0.012 * cupProgress;
+      shellRim.position.y = 0.022 + 0.012 * cupProgress;
       lip.scale.y = THREE.MathUtils.lerp(1.15, 0.16, cupProgress);
       mouth.scale.y = THREE.MathUtils.lerp(0.073, 0.009, cupProgress);
       tongue.visible = cupProgress < 0.5;
@@ -1196,7 +3797,7 @@ const {
     // Small manufacturing details make the molded ABS shell read at close range.
     const seam = new THREE.Mesh(roundedBox(2.78, 2.19, 0.025), creamDarker);
     seam.position.set(0, 0.36, 0.025);
-    monitor.add(seam);
+    seam.visible = false;
     for (let i = 0; i < 15; i++) {
       const vent = new THREE.Mesh(roundedBox(0.055, 0.012, 0.48), darkMetal);
       vent.position.set(-0.91 + i * 0.13, 1.325, -0.38);
@@ -1237,15 +3838,20 @@ const {
 
     function applyRoomTheme() {
       const day = isLight();
-      wallMat.color.setHex(day ? 0xc8cec9 : 0x59656b);
-      boardFaceMat.color.setHex(day ? 0xf1f0e9 : 0x343c40);
-      ambient.intensity = day ? 1.65 : 0.65;
-      keyLight.intensity = day ? 2.5 : 0.7;
-      keyLight.color.setHex(day ? 0xfff4df : 0xb6cce4);
-      wallWarmLight.intensity = day ? 0 : 0.35;
-      lampSpot.intensity = day ? 1.2 : 3.8;
+      fogMaterial.uniforms.density.value = day ? 0.018 : 0.09;
+      wallMat.color.setHex(day ? 0xe4dfd5 : 0x59656b);
+      deskSurfaceMat.color.setHex(day ? 0x8f8273 : 0xb8afa3);
+      drawBoardArtwork();
+      ambient.intensity = day ? 0.88 : 0.65;
+      softbox.intensity = day ? 1.65 : 1.6;
+      rimLight.intensity = day ? 1.35 : 2.4;
+      keyLight.intensity = day ? 2.15 : 0.7;
+      keyLight.color.setHex(day ? 0xfff5e4 : 0xb6cce4);
+      wallWarmLight.intensity = day ? 0.15 : 0.35;
+      lampSteel.color.setHex(day ? 0x1e2224 : 0x5c646c);
+      lampSteel.roughness = day ? 0.35 : 0.28;
       screenGlow.intensity = day ? 0.12 : 0.45;
-      renderer.toneMappingExposure = day ? 1.05 : 0.9;
+      renderer.toneMappingExposure = day ? 0.98 : 0.9;
     }
     applyRoomTheme();
 
@@ -1258,6 +3864,13 @@ const {
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape' && (isFocusedNotebook || isFocusedBoard || isFocusedCheatSheet)) {
+        isFocusedNotebook = false;
+        isFocusedBoard = false;
+        isFocusedCheatSheet = false;
+        nbOpen = false;
+        return;
+      }
       if (document.activeElement !== stage && !isFocusedScreen) return;
       const activeTag = (document.activeElement?.tagName ?? '').toUpperCase();
       if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(activeTag)) return;
@@ -1265,8 +3878,12 @@ const {
       const cmdBackdrop = document.getElementById('cmd-backdrop');
       if (cmdBackdrop && !cmdBackdrop.hidden) return;
 
-      if (e.key === 'Tab') { isFocusedScreen = false; return; }
+      if (e.key === 'Tab') { isFocusedScreen = false; isFocusedNotebook = false; isFocusedBoard = false; isFocusedCheatSheet = false; return; }
       if (e.key === 'Escape' && isFocusedScreen) {
+        if (display.isSnakeActive()) {
+          display.handleKey('Escape');
+          return;
+        }
         isFocusedScreen = false;
         stage.blur();
         return;
@@ -1278,9 +3895,11 @@ const {
         e.key === 'Tab' ||
         e.key === 'ArrowUp' ||
         e.key === 'ArrowDown' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight' ||
         e.key.length === 1
       ) {
-        if ([' ', 'Backspace', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+        if ([' ', 'Backspace', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
           e.preventDefault();
         }
         isFocusedScreen = true;
@@ -1312,6 +3931,8 @@ const {
         defaultLookAt.set(0, 0.1, 0);
         leftDesk.visible = false;
         lampGroup.visible = false;
+        notebookGroup.visible = false;
+        stickyPadGroup.visible = false;
         cupGroup.position.x = 1.9;
         shelf.visible = shelfDetails.visible = book1.visible = book2.visible = book3.visible = false;
         focusedCamPos.set(0, 0.15, 5.2);
@@ -1322,6 +3943,8 @@ const {
         defaultLookAt.set(-0.15, 0.25, 0);
         leftDesk.visible = true;
         lampGroup.visible = true;
+        notebookGroup.visible = true;
+        stickyPadGroup.visible = true;
         cupGroup.position.x = 5.28;
         const layoutCamera = camera.clone();
         layoutCamera.position.copy(defaultCamPos);
@@ -1336,8 +3959,21 @@ const {
           return point.x;
         }
         lampGroup.position.x = xAtFraction(0.082, -1.24, -0.2) + 0.78;
-        lampSpot.position.x = lampGroup.position.x - 0.52;
+        syncLampCordAndSpot(false);
         cupGroup.position.x = xAtFraction(0.906, -1.1, 1.1);
+
+        // Space sticky pad & notebook evenly between lamp controller and workstation
+        const ctrlRight = lampGroup.position.x + 1.42;
+        const workstationLeft = 0.72;
+        const span = Math.max(0.8, workstationLeft - ctrlRight);
+        const deskItemScale = THREE.MathUtils.clamp(span / 2.2, 0.74, 1.0);
+        stickyPadGroup.scale.setScalar(deskItemScale);
+        notebookGroup.scale.setScalar(deskItemScale);
+        stickyPadGroup.position.x = THREE.MathUtils.lerp(ctrlRight + 0.30 * deskItemScale, workstationLeft - 0.55 * deskItemScale, 0.22);
+        notebookGroup.position.x = THREE.MathUtils.lerp(ctrlRight + 0.30 * deskItemScale, workstationLeft - 0.55 * deskItemScale, 0.74);
+        focusedNotebookLookAt.set(notebookGroup.position.x, -1.20, notebookGroup.position.z);
+        focusedNotebookCamPos.set(notebookGroup.position.x + 0.14, 0.42, notebookGroup.position.z + 1.52);
+
         const boardTop = new THREE.Vector3(0, 1.18 + BOARD_H / 2, -2.12).project(layoutCamera);
         const boardRay = new THREE.Raycaster();
         boardRay.setFromCamera(new THREE.Vector2(-0.95, boardTop.y), layoutCamera);
@@ -1348,8 +3984,8 @@ const {
         boardGroup.scale.x = (rightEdge - leftEdge) / BOARD_W;
         boardGroup.position.x = (leftEdge + rightEdge) / 2;
         shelf.visible = shelfDetails.visible = book1.visible = book2.visible = book3.visible = true;
-        focusedCamPos.set(2.55, 0.55, 5.1);
-        focusedLookAt.set(2.55, 0.35, 0.4);
+        focusedCamPos.set(3.18, 0.46, Math.max(5.85, 6.9 / camera.aspect));
+        focusedLookAt.set(3.18, 0.35, 0.35);
       }
     }
 
@@ -1361,12 +3997,32 @@ const {
     deskRoot.rotation.set(0.02, -0.1, 0);
 
     function onPointerDown() {
+      if (isFocusedNotebook) {
+        isFocusedNotebook = false;
+        nbOpen = false;
+      }
+      if (isFocusedBoard) {
+        isFocusedBoard = false;
+      }
+      if (isFocusedCheatSheet) {
+        isFocusedCheatSheet = false;
+      }
       stage!.focus();
     }
 
     function onWheel() {
       if (isFocusedScreen) {
         isFocusedScreen = false;
+      }
+      if (isFocusedNotebook) {
+        isFocusedNotebook = false;
+        nbOpen = false;
+      }
+      if (isFocusedBoard) {
+        isFocusedBoard = false;
+      }
+      if (isFocusedCheatSheet) {
+        isFocusedCheatSheet = false;
       }
     }
 
@@ -1379,41 +4035,43 @@ const {
 
     function projectBoardOverlay() {
       if (!boardOverlay || !stage) return;
-      const w = stage.clientWidth;
-      const h = stage.clientHeight;
+      const w = stage.clientWidth, h = stage.clientHeight;
       if (w < 920) {
-        boardOverlay.style.position = '';
-        boardOverlay.style.left = '';
-        boardOverlay.style.top = '';
-        boardOverlay.style.width = '';
-        boardOverlay.style.height = '';
+        for (const prop of ['position','left','top','width','height','transform','transform-origin']) {
+          boardOverlay.style.removeProperty(prop);
+        }
         boardGroup.visible = false;
         return;
       }
       boardGroup.visible = true;
-      tlVec.set(
-        boardGroup.position.x - BOARD_W * boardGroup.scale.x / 2,
-        boardGroup.position.y + BOARD_H / 2,
-        boardGroup.position.z + 0.05
-      );
-      brVec.set(
-        boardGroup.position.x + BOARD_W * boardGroup.scale.x / 2,
-        boardGroup.position.y - BOARD_H / 2,
-        boardGroup.position.z + 0.05
-      );
-      tlVec.project(camera);
-      brVec.project(camera);
-
-      const x1 = (tlVec.x * 0.5 + 0.5) * w;
-      const y1 = (-tlVec.y * 0.5 + 0.5) * h;
-      const x2 = (brVec.x * 0.5 + 0.5) * w;
-      const y2 = (-brVec.y * 0.5 + 0.5) * h;
-
-      boardOverlay.style.position = 'absolute';
-      boardOverlay.style.left = `${x1}px`;
-      boardOverlay.style.top = `${y1}px`;
-      boardOverlay.style.width = `${Math.max(0, x2 - x1)}px`;
-      boardOverlay.style.height = `${Math.max(0, y2 - y1)}px`;
+      boardGroup.updateWorldMatrix(true, false);
+      const corners = [
+        [-BOARD_W/2, BOARD_H/2], [BOARD_W/2, BOARD_H/2],
+        [BOARD_W/2,-BOARD_H/2], [-BOARD_W/2,-BOARD_H/2]
+      ].map(([x,y]) => {
+        const p = boardGroup.localToWorld(new THREE.Vector3(x,y,0.05)).project(camera);
+        return [(p.x+1)*w/2, (1-p.y)*h/2];
+      });
+      const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]] = corners;
+      const dx1=x1-x2, dx2=x3-x2, dx3=x0-x1+x2-x3;
+      const dy1=y1-y2, dy2=y3-y2, dy3=y0-y1+y2-y3;
+      const det=dx1*dy2-dx2*dy1;
+      const g=Math.abs(det)<1e-8 ? 0 : (dx3*dy2-dx2*dy3)/det;
+      const k=Math.abs(det)<1e-8 ? 0 : (dx1*dy3-dx3*dy1)/det;
+      const width=(Math.hypot(x1-x0,y1-y0)+Math.hypot(x2-x3,y2-y3))/2;
+      const height=(Math.hypot(x3-x0,y3-y0)+Math.hypot(x2-x1,y2-y1))/2;
+      if (width < 1 || height < 1) return;
+      const a=(x1-x0+g*x1)/width, b=(x3-x0+k*x3)/height;
+      const d=(y1-y0+g*y1)/width, e=(y3-y0+k*y3)/height;
+      boardOverlay.style.position='absolute';
+      boardOverlay.style.left='0px';
+      boardOverlay.style.top='0px';
+      boardOverlay.style.width=width+'px';
+      boardOverlay.style.height=height+'px';
+      boardOverlay.style.transformOrigin='0 0';
+      boardOverlay.style.transform='matrix3d('+[
+        a,d,0,g/width, b,e,0,k/height, 0,0,1,0, x0,y0,0,1
+      ].join(',')+')';
     }
 
     // Screen-space procedural GLSL film-noise & vignette pass
@@ -1465,7 +4123,15 @@ const {
     function animate() {
       raf = requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
-      updateCup(Math.min(t - previousTime, 0.05));
+      const delta = Math.min(t - previousTime, 0.05);
+      updateCup(delta);
+      updateLamp(delta);
+      updateNotebook(delta);
+      updateStickyPad(delta);
+      updateCheatSheet(delta);
+      if (focusBackBtn) {
+        focusBackBtn.hidden = !(isFocusedBoard || isFocusedNotebook || isFocusedCheatSheet);
+      }
       previousTime = t;
 
       if (t - lastDisplayFrame > 1 / 20) { display.draw(t); lastDisplayFrame = t; }
@@ -1475,6 +4141,27 @@ const {
       if (isFocusedScreen) {
         camera.position.lerp(focusedCamPos, reduce ? 1 : 0.1);
         currentLookAt.lerp(focusedLookAt, reduce ? 1 : 0.1);
+        camera.lookAt(currentLookAt);
+
+        deskRoot.rotation.y += (0 - deskRoot.rotation.y) * 0.12;
+        deskRoot.rotation.x += (0 - deskRoot.rotation.x) * 0.12;
+      } else if (isFocusedNotebook) {
+        camera.position.lerp(focusedNotebookCamPos, reduce ? 1 : 0.1);
+        currentLookAt.lerp(focusedNotebookLookAt, reduce ? 1 : 0.1);
+        camera.lookAt(currentLookAt);
+
+        deskRoot.rotation.y += (0 - deskRoot.rotation.y) * 0.12;
+        deskRoot.rotation.x += (0 - deskRoot.rotation.x) * 0.12;
+      } else if (isFocusedBoard) {
+        camera.position.lerp(focusedBoardCamPos, reduce ? 1 : 0.1);
+        currentLookAt.lerp(focusedBoardLookAt, reduce ? 1 : 0.1);
+        camera.lookAt(currentLookAt);
+
+        deskRoot.rotation.y += (0 - deskRoot.rotation.y) * 0.12;
+        deskRoot.rotation.x += (0 - deskRoot.rotation.x) * 0.12;
+      } else if (isFocusedCheatSheet) {
+        camera.position.lerp(focusedCheatCamPos, reduce ? 1 : 0.1);
+        currentLookAt.lerp(focusedCheatLookAt, reduce ? 1 : 0.1);
         camera.lookAt(currentLookAt);
 
         deskRoot.rotation.y += (0 - deskRoot.rotation.y) * 0.12;
@@ -1501,8 +4188,41 @@ const {
     animate();
 
     cleanupCRT = () => {
+      if (lampClickTimer !== null) {
+        clearTimeout(lampClickTimer);
+        lampClickTimer = null;
+      }
+      if (flashbangEl) flashbangEl.style.opacity = '0';
+      canvas.removeEventListener('pointermove', hoverNotebookMove);
+      canvas.removeEventListener('pointerdown', clickNotebook, true);
+      canvas.removeEventListener('dblclick', dblClickNotebook);
+      canvas.removeEventListener('pointermove', hoverStickyMove);
+      canvas.removeEventListener('pointerdown', clickStickyPad, true);
+      canvas.removeEventListener('pointermove', hoverCheatMove);
+      canvas.removeEventListener('pointerdown', clickCheatSheet, true);
+      stickyInput?.removeEventListener('keydown', onStickyInputKey);
+      stickySubmitBtn?.removeEventListener('click', submitStickyNote);
+      stickyCancelBtn?.removeEventListener('click', closeStickyComposer);
+      focusBackBtn?.removeEventListener('click', onFocusBack);
+      if (focusBackBtn) focusBackBtn.hidden = true;
+      closeStickyComposer();
+      canvas.removeEventListener('pointerdown',beginLampDrag,true);
+      canvas.removeEventListener('pointermove',moveLampDrag,true);
+      canvas.removeEventListener('pointermove',hoverLampMove);
+      canvas.removeEventListener('dblclick',dblClickLamp);
+      canvas.removeEventListener('pointerup',endLampDrag,true);
+      canvas.removeEventListener('pointercancel',endLampDrag,true);
+      boardLinks.forEach(link=>boardLinkEvents.forEach(event=>link.removeEventListener(event,drawBoardArtwork)));
+      handAssetsActive = false;
       cancelAnimationFrame(raf);
-      cupAction.removeEventListener('click', toggleCup);
+      cupAction.removeEventListener('pointerdown', startCupDrag);
+      cupAction.removeEventListener('pointermove', moveCupDrag);
+      cupAction.removeEventListener('lostpointercapture', endCupDrag);
+      cupAction.removeEventListener('pointerup', endCupDrag);
+      cupAction.removeEventListener('pointercancel', endCupDrag);
+      cupAction.removeEventListener('keydown', cupKeyDown);
+      cupAction.removeEventListener('keyup', cupKeyUp);
+      cupAction.removeEventListener('blur', cupBlur);
       cupAction.hidden = true;
       cupStatus.textContent = '';
       ro.disconnect();
@@ -1511,6 +4231,15 @@ const {
       window.removeEventListener('scroll', onWindowScroll);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('wheel', onWheel);
+      cupShadowTex.dispose();
+      graphiteRoughness.dispose();
+      plasticRoughness.dispose();
+      aluminumRoughness.dispose();
+      workstationNormal.dispose();
+      contactTexture.dispose();
+      workstationGrain.dispose();
+      legendTexture.dispose();
+      stainTex.dispose();
       legendTex.dispose();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
@@ -1522,11 +4251,24 @@ const {
       fbmTex.dispose();
       wallBumpTex.dispose();
       woodTex.dispose();
+      boardTexture.dispose();
+      woodNormal.dispose();
+      woodRough.dispose();
       noiseQuad.geometry.dispose();
       noiseMat.dispose();
       envTex.dispose();
       display.tex.dispose();
+      deckTex.dispose();
+      pwrTex.dispose();
+      nbPageTex.dispose();
+      nbLeftTex.dispose();
+      nbCoverLabelTex.dispose();
+      padTex.dispose();
+      cheatTex.dispose();
+      tabTex.dispose();
+      stickyNoteTextures.forEach((t) => t.dispose());
       renderer.dispose();
+      deskReflection.dispose();
     };
   }
 

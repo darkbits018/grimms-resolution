@@ -8,13 +8,21 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
 
 const allTags = Array.from(new Set(posts.flatMap((post) => post.data.tags))).sort();
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+function formatMonthDay(date: Date) {
+  return date
+    .toLocaleDateString('en-US', { month: 'short', day: '2-digit' })
+    .toUpperCase();
 }
+
+const postsByYear = Array.from(
+  posts.reduce((acc, post) => {
+    const yr = post.data.pubDate.getFullYear();
+    const list = acc.get(yr) ?? [];
+    list.push(post);
+    acc.set(yr, list);
+    return acc;
+  }, new Map<number, typeof posts>())
+).sort((a, b) => b[0] - a[0]);
 ---
 
 <BaseLayout
@@ -44,31 +52,31 @@ function formatDate(date: Date) {
       }
     </header>
 
-    <ul class="archive-list" id="archive-list">
+    <div class="year-groups" id="archive-list">
       {
-        posts.map((post) => (
-          <li class="archive-item" data-tags={post.data.tags.join(',')}>
-            <div class="archive-meta mono-meta">
-              <time datetime={post.data.pubDate.toISOString()}>
-                {formatDate(post.data.pubDate)}
-              </time>
-              {post.data.readingTime && <span>{post.data.readingTime}</span>}
-            </div>
-            <div class="archive-body">
-              <h2 transition:name={`title-${post.id}`}>
-                <a href={`/blog/${post.id}`}>{post.data.title}</a>
-              </h2>
-              <p>{post.data.description}</p>
-              <div class="tag-row">
-                {post.data.tags.map((tag) => (
-                  <span class="tag">{tag}</span>
-                ))}
-              </div>
-            </div>
-          </li>
+        postsByYear.map(([year, yearPosts]) => (
+          <section class="year-group" data-year-group>
+            <h2 class="year-heading mono-meta">{year}</h2>
+            <ul class="archive-list">
+              {yearPosts.map((post) => (
+                <li class="archive-item" data-tags={post.data.tags.join(',')}>
+                  <a href={`/blog/${post.id}`} class="archive-row-link">
+                    <span class="archive-row-title" transition:name={`title-${post.id}`}>
+                      {post.data.title}
+                    </span>
+                    <span class="archive-row-date mono-meta">
+                      <time datetime={post.data.pubDate.toISOString()}>
+                        {formatMonthDay(post.data.pubDate)}
+                      </time>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))
       }
-    </ul>
+    </div>
   </div>
 </BaseLayout>
 
@@ -165,25 +173,71 @@ function formatDate(date: Date) {
     margin-bottom: 0.5rem;
   }
 
-  .archive-body h2 a {
+  .year-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+    padding-top: 2.25rem;
+  }
+
+  .year-group[hidden] {
+    display: none;
+  }
+
+  .year-heading {
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    margin: 0 0 0.85rem;
+  }
+
+  .archive-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .archive-item {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .archive-item[hidden] {
+    display: none;
+  }
+
+  .archive-row-link {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.2rem 0.5rem;
     text-decoration: none;
+    transition: background-color 180ms var(--ease-out), padding-inline 180ms var(--ease-out);
   }
 
-  .archive-body h2 a:hover {
-    color: var(--accent);
+  .archive-row-title {
+    font-family: var(--font-sans);
+    font-size: 1.06rem;
+    font-weight: 500;
+    color: var(--ink);
   }
 
-  .archive-body p {
+  .archive-row-date {
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
     color: var(--ink-muted);
-    font-size: 0.95rem;
-    max-width: 64ch;
-    margin-bottom: 0.9rem;
+    white-space: nowrap;
   }
 
-  @media (max-width: 680px) {
-    .archive-item {
-      grid-template-columns: 1fr;
-      gap: 0.65rem;
+  @media (hover: hover) and (pointer: fine) {
+    .archive-row-link:hover {
+      background: var(--surface-subtle);
+      padding-inline: 1rem;
+    }
+    .archive-row-link:hover .archive-row-title {
+      color: var(--accent);
     }
   }
 </style>
@@ -191,6 +245,7 @@ function formatDate(date: Date) {
 <script>
   function initArchiveFilter() {
     const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
+    const groups = document.querySelectorAll<HTMLElement>('#archive-list [data-year-group]');
     const items = document.querySelectorAll<HTMLElement>('#archive-list .archive-item');
     if (!buttons.length || !items.length) return;
 
@@ -199,6 +254,10 @@ function formatDate(date: Date) {
       items.forEach((item) => {
         const tags = (item.dataset.tags ?? '').split(',');
         item.hidden = tag !== 'all' && !tags.includes(tag);
+      });
+      groups.forEach((group) => {
+        const hasVisible = Array.from(group.querySelectorAll<HTMLElement>('.archive-item')).some((i) => !i.hidden);
+        group.hidden = !hasVisible;
       });
     }
 
