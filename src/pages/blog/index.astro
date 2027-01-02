@@ -8,24 +8,32 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
 
 const allTags = Array.from(new Set(posts.flatMap((post) => post.data.tags))).sort();
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+function formatMonthDay(date: Date) {
+  return date
+    .toLocaleDateString('en-US', { month: 'short', day: '2-digit' })
+    .toUpperCase();
 }
+
+const postsByYear = Array.from(
+  posts.reduce((acc, post) => {
+    const yr = post.data.pubDate.getFullYear();
+    const list = acc.get(yr) ?? [];
+    list.push(post);
+    acc.set(yr, list);
+    return acc;
+  }, new Map<number, typeof posts>())
+).sort((a, b) => b[0] - a[0]);
 ---
 
 <BaseLayout
-  title="Articles"
-  description="All technical articles, reverse-engineering notes, and AI/backend builds by Abhay Patgar."
+  title="Journal"
+  description="All technical dispatches and engineering notes by Abhay Patgar."
 >
-  <div class="container">
+  <div class="container archive-wrap">
     <header class="archive-header">
-      <h1>Articles</h1>
+      <h1>Engineering Journal</h1>
       <p class="archive-lead">
-        Deep dives on Python systems, legacy hardware reverse-engineering, AI engineering, and backend architecture.
+        All published dispatches, deep-dives, and engineering notes.
       </p>
 
       {
@@ -44,68 +52,76 @@ function formatDate(date: Date) {
       }
     </header>
 
-    <ul class="archive-list" id="archive-list">
+    <div class="year-groups" id="archive-list">
       {
-        posts.map((post) => (
-          <li class="archive-item" data-tags={post.data.tags.join(',')}>
-            <div class="archive-meta mono-meta">
-              <time datetime={post.data.pubDate.toISOString()}>
-                {formatDate(post.data.pubDate)}
-              </time>
-              {post.data.readingTime && <span>{post.data.readingTime}</span>}
-            </div>
-            <div class="archive-body">
-              <h2>
-                <a href={`/blog/${post.id}`}>{post.data.title}</a>
-              </h2>
-              <p>{post.data.description}</p>
-              <div class="tag-row">
-                {post.data.tags.map((tag) => (
-                  <span class="tag">{tag}</span>
-                ))}
-              </div>
-            </div>
-          </li>
+        postsByYear.map(([year, yearPosts]) => (
+          <section class="year-group" data-year-group>
+            <h2 class="year-heading mono-meta">{year}</h2>
+            <ul class="archive-list">
+              {yearPosts.map((post) => (
+                <li class="archive-item" data-tags={post.data.tags.join(',')}>
+                  <a href={`/blog/${post.id}`} class="archive-row-link">
+                    <span class="archive-row-title" transition:name={`title-${post.id}`}>
+                      {post.data.title}
+                    </span>
+                    <span class="archive-row-date mono-meta">
+                      <time datetime={post.data.pubDate.toISOString()}>
+                        {formatMonthDay(post.data.pubDate)}
+                      </time>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))
       }
-    </ul>
+    </div>
   </div>
 </BaseLayout>
 
 <style>
+  .archive-wrap {
+    padding-top: clamp(2.25rem, 5vw, 3.75rem);
+    padding-bottom: 4rem;
+  }
+
   .archive-header {
-    padding-bottom: 1.75rem;
+    padding-bottom: 2rem;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 0.5rem;
   }
 
   .archive-header h1 {
-    font-size: clamp(2rem, 4vw, 2.75rem);
-    margin-bottom: 0.6rem;
+    font-size: clamp(2.15rem, 4.2vw, 3.1rem);
+    margin-bottom: 0.75rem;
   }
 
   .archive-lead {
     color: var(--ink-muted);
     max-width: 60ch;
-    margin-bottom: 1.25rem;
+    font-size: 1.04rem;
+    margin-bottom: 1.5rem;
   }
 
   .filter-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.45rem;
   }
 
   .filter-btn {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    padding: 0.35rem 0.7rem;
-    border-radius: 6px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    padding: 0.34rem 0.78rem;
+    border-radius: 999px;
     cursor: pointer;
-    transition: all 140ms ease;
+    transition:
+      border-color 150ms var(--ease-out),
+      color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out);
   }
 
   .filter-btn:hover {
@@ -116,24 +132,74 @@ function formatDate(date: Date) {
   .filter-btn.active {
     background: var(--accent);
     border-color: var(--accent);
-    color: #ffffff;
-  }
-
-  :global(:root[data-theme='dark']) .filter-btn.active {
-    color: #0b0d11;
+    color: var(--accent-ink);
+    font-weight: 500;
   }
 
   .archive-list {
     list-style: none;
-    padding: 0;
     margin: 0;
+    padding: 0;
   }
 
   .archive-item {
     display: grid;
     grid-template-columns: 165px 1fr;
-    gap: 1.5rem;
-    padding: 1.5rem 0;
+    gap: 1.75rem;
+    padding: 1.85rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+    transition: background-color 160ms var(--ease-out);
+  }
+
+  .archive-item[hidden] {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .archive-item:hover {
+      background: color-mix(in srgb, var(--surface) 55%, transparent);
+    }
+  }
+
+  .archive-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-top: 0.25rem;
+  }
+
+  .archive-body h2 {
+    font-size: 1.32rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .year-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+    padding-top: 2.25rem;
+  }
+
+  .year-group[hidden] {
+    display: none;
+  }
+
+  .year-heading {
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    margin: 0 0 0.85rem;
+  }
+
+  .archive-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .archive-item {
     border-bottom: 1px solid var(--border);
   }
 
@@ -141,78 +207,66 @@ function formatDate(date: Date) {
     display: none;
   }
 
-  .archive-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    padding-top: 0.25rem;
-  }
-
-  .archive-body h2 {
-    font-size: 1.35rem;
-    margin-bottom: 0.45rem;
-  }
-
-  .archive-body h2 a {
-    color: var(--ink);
+  .archive-row-link {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.2rem 0.5rem;
     text-decoration: none;
+    transition: background-color 180ms var(--ease-out), padding-inline 180ms var(--ease-out);
   }
 
-  .archive-body h2 a:hover {
-    color: var(--accent);
+  .archive-row-title {
+    font-family: var(--font-sans);
+    font-size: 1.06rem;
+    font-weight: 500;
+    color: var(--ink);
   }
 
-  .archive-body p {
+  .archive-row-date {
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
     color: var(--ink-muted);
-    max-width: 64ch;
-    margin-bottom: 0.7rem;
+    white-space: nowrap;
   }
 
-  .tag-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-  }
-
-  .tag {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    padding: 0.16rem 0.5rem;
-    border-radius: 5px;
-    background: var(--surface-subtle);
-    color: var(--ink-muted);
-  }
-
-  @media (max-width: 680px) {
-    .archive-item {
-      grid-template-columns: 1fr;
-      gap: 0.4rem;
+  @media (hover: hover) and (pointer: fine) {
+    .archive-row-link:hover {
+      background: var(--surface-subtle);
+      padding-inline: 1rem;
     }
-    .archive-meta {
-      flex-direction: row;
-      gap: 1rem;
+    .archive-row-link:hover .archive-row-title {
+      color: var(--accent);
     }
   }
 </style>
 
 <script>
-  function initFilters() {
+  function initArchiveFilter() {
     const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
-    const items = document.querySelectorAll<HTMLLIElement>('.archive-item');
-    if (!buttons.length) return;
+    const groups = document.querySelectorAll<HTMLElement>('#archive-list [data-year-group]');
+    const items = document.querySelectorAll<HTMLElement>('#archive-list .archive-item');
+    if (!buttons.length || !items.length) return;
 
-    const applyTag = (selected: string) => {
-      buttons.forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.tag === selected);
-      });
+    function applyTag(tag: string) {
+      buttons.forEach((b) => b.classList.toggle('active', b.dataset.tag === tag));
       items.forEach((item) => {
-        const tags = (item.dataset.tags ?? '').split(',').filter(Boolean);
-        item.hidden = selected !== 'all' && !tags.includes(selected);
+        const tags = (item.dataset.tags ?? '').split(',');
+        item.hidden = tag !== 'all' && !tags.includes(tag);
       });
-    };
+      groups.forEach((group) => {
+        const hasVisible = Array.from(group.querySelectorAll<HTMLElement>('.archive-item')).some((i) => !i.hidden);
+        group.hidden = !hasVisible;
+      });
+    }
 
-    const urlTag = new URLSearchParams(window.location.search).get('tag');
-    if (urlTag) applyTag(urlTag);
+    const params = new URLSearchParams(window.location.search);
+    const initialTag = params.get('tag');
+    if (initialTag) {
+      const hasMatch = Array.from(buttons).some((b) => b.dataset.tag === initialTag);
+      if (hasMatch) applyTag(initialTag);
+    }
 
     buttons.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -221,6 +275,6 @@ function formatDate(date: Date) {
     });
   }
 
-  initFilters();
-  document.addEventListener('astro:after-swap', initFilters);
+  initArchiveFilter();
+  document.addEventListener('astro:page-load', initArchiveFilter);
 </script>

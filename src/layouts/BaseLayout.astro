@@ -1,4 +1,8 @@
 ---
+import { ClientRouter } from 'astro:transitions';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/600.css';
 import '@fontsource/newsreader/500-italic.css';
@@ -12,6 +16,7 @@ import '../styles/global.css';
 import { siteConfig } from '../site.config';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 
 interface Props {
   title?: string;
@@ -20,6 +25,7 @@ interface Props {
   type?: 'website' | 'article';
   pubDate?: Date;
   updatedDate?: Date;
+  ogImage?: string;
 }
 
 const {
@@ -29,11 +35,13 @@ const {
   type = 'website',
   pubDate,
   updatedDate,
+  ogImage = '/og/home.svg',
 } = Astro.props;
 
 const pageTitle = title ? `${title} — ${siteConfig.title}` : siteConfig.title;
 const resolvedCanonical =
   canonicalUrl ?? new URL(Astro.url.pathname, Astro.site ?? siteConfig.url).toString();
+const resolvedOgImage = new URL(ogImage, Astro.site ?? siteConfig.url).toString();
 
 const jsonLd =
   type === 'article' && pubDate
@@ -66,12 +74,13 @@ const jsonLd =
 ---
 
 <!doctype html>
-<html lang={siteConfig.language}>
+<html lang={siteConfig.language} data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#f6f5f0" />
 
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -83,54 +92,81 @@ const jsonLd =
       href="/rss.xml"
     />
 
-    <!-- OpenGraph -->
     <meta property="og:type" content={type} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={resolvedCanonical} />
     <meta property="og:site_name" content={siteConfig.title} />
+    <meta property="og:image" content={resolvedOgImage} />
 
-    <!-- X / Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:creator" content={`@${siteConfig.author.socials.x.split('/').pop()}`} />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedOgImage} />
 
-    <!-- Structured Data -->
+    <ClientRouter />
+
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-    <!-- Prevent theme flash before first paint -->
     <script is:inline>
       (function () {
-        const stored = localStorage.getItem('theme');
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const theme = stored === 'dark' || stored === 'light' ? stored : prefersDark ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', theme);
+        function applyTheme() {
+          var saved = localStorage.getItem('theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', theme === 'dark' ? '#0b0c10' : '#f6f5f0');
+          }
+        }
+        applyTheme();
+        document.addEventListener('astro:after-swap', applyTheme);
       })();
     </script>
-
-    {
-      siteConfig.ads.enabled && siteConfig.ads.mode === 'adsense' && (
-        <script
-          is:inline
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${siteConfig.ads.adsenseClientId}`}
-          crossorigin="anonymous"
-        />
-      )
-    }
-
-    {
-      siteConfig.ads.enabled && siteConfig.ads.mode === 'gam' && (
-        <script is:inline async src="https://securepubads.g.doubleclick.net/tag/js/gpt.js" />
-      )
-    }
   </head>
   <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
     <Header />
-    <main>
+    <main id="main-content">
       <slot />
     </main>
     <Footer />
+    <CommandPalette />
+
+    <script>
+      function initReveals() {
+        const nodes = document.querySelectorAll<HTMLElement>('[data-reveal]');
+        if (!nodes.length) return;
+
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce || !('IntersectionObserver' in window)) {
+          nodes.forEach((n) => n.setAttribute('data-reveal', 'visible'));
+          return;
+        }
+
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.setAttribute('data-reveal', 'visible');
+                io.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
+        );
+
+        nodes.forEach((node) => {
+          if (node.getBoundingClientRect().top < window.innerHeight * 0.94) {
+            node.setAttribute('data-reveal', 'visible');
+          } else {
+            io.observe(node);
+          }
+        });
+      }
+
+      initReveals();
+      document.addEventListener('astro:page-load', initReveals);
+    </script>
   </body>
 </html>

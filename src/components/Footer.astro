@@ -27,14 +27,14 @@ const year = new Date().getFullYear();
   </div>
   <div class="container footer-bottom">
     <span class="mono-meta">© {year} {siteConfig.author.name}</span>
-    <span class="mono-meta">Built with Astro</span>
+    <span class="mono-meta">Grimm's Resolution · Optical Bench Edition</span>
   </div>
 </footer>
 
 <style>
   .site-footer {
     border-top: 1px solid var(--border);
-    padding: 2.5rem 0 2rem;
+    padding: 3rem 0 2.25rem;
     background: var(--bg);
   }
 
@@ -50,7 +50,7 @@ const year = new Date().getFullYear();
     font-family: var(--font-display);
     font-size: 1.15rem;
     font-weight: 600;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.3rem;
     color: var(--ink);
   }
 
@@ -79,12 +79,13 @@ const year = new Date().getFullYear();
   }
 
   .footer-bottom {
-    margin-top: 1.75rem;
+    margin-top: 2rem;
     padding-top: 1.25rem;
     border-top: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
+    flex-wrap: wrap;
   }
 </style>
